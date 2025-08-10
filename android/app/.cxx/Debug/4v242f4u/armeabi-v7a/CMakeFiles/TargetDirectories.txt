@@ -1,0 +1,2 @@
+/Users/haonguyenngo/work/hao-job/deligo-client/android/app/.cxx/Debug/4v242f4u/armeabi-v7a/CMakeFiles/edit_cache.dir
+/Users/haonguyenngo/work/hao-job/deligo-client/android/app/.cxx/Debug/4v242f4u/armeabi-v7a/CMakeFiles/rebuild_cache.dir
