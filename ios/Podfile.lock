@@ -1,0 +1,195 @@
+PODS:
+  - app_settings (5.1.1):
+    - Flutter
+  - audioplayers_darwin (0.0.1):
+    - Flutter
+    - FlutterMacOS
+  - awesome_notifications (0.10.0):
+    - Flutter
+    - IosAwnCore (~> 0.10.0)
+  - Flutter (1.0.0)
+  - geocoding_ios (1.0.5):
+    - Flutter
+  - geolocator_apple (1.2.0):
+    - Flutter
+    - FlutterMacOS
+  - Google-Maps-iOS-Utils (5.0.0):
+    - GoogleMaps (~> 8.0)
+  - google_maps_flutter_ios (0.0.1):
+    - Flutter
+    - Google-Maps-iOS-Utils (< 7.0, >= 5.0)
+    - GoogleMaps (< 10.0, >= 8.4)
+  - GoogleMaps (8.4.0):
+    - GoogleMaps/Maps (= 8.4.0)
+  - GoogleMaps/Base (8.4.0)
+  - GoogleMaps/Maps (8.4.0):
+    - GoogleMaps/Base
+  - image_gallery_saver_plus (0.0.1):
+    - Flutter
+  - image_picker_ios (0.0.1):
+    - Flutter
+  - IosAwnCore (0.10.0)
+  - local_auth_darwin (0.0.1):
+    - Flutter
+    - FlutterMacOS
+  - location (0.0.1):
+    - Flutter
+  - NWWebSocket (0.5.7)
+  - path_provider_foundation (0.0.1):
+    - Flutter
+    - FlutterMacOS
+  - permission_handler_apple (9.3.0):
+    - Flutter
+  - pusher_channels_flutter (0.0.1):
+    - Flutter
+    - PusherSwift (~> 10.1.5)
+  - PusherSwift (10.1.6):
+    - NWWebSocket (~> 0.5.7)
+    - TweetNacl (~> 1.0.0)
+  - rive_common (0.0.1):
+    - Flutter
+  - shared_preferences_foundation (0.0.1):
+    - Flutter
+    - FlutterMacOS
+  - TweetNacl (1.0.2)
+  - url_launcher_ios (0.0.1):
+    - Flutter
+  - VietMap (2.0.0)
+  - vietmap_flutter_gl (0.0.3):
+    - Flutter
+    - VietMap (~> 2.0.0)
+  - vietmap_flutter_navigation (0.0.3):
+    - Flutter
+    - VietMapCoreNavigation (= 3.1.0)
+    - VietMapNavigation (= 3.1.3)
+  - VietMapCoreNavigation (3.1.0):
+    - VietMapDirections.swift (~> 2.0.1)
+    - VietMapTurf (~> 1.0.2)
+  - VietMapDirections.swift (2.0.1):
+    - VietMapPolyline (~> 1.0.4)
+  - VietMapNavigation (3.1.3):
+    - VietMap (~> 2.0.0)
+    - VietMapCoreNavigation (= 3.1.0)
+    - VietMapSolar (~> 1.0.3)
+    - VietMapSpeech (~> 2.0.1)
+  - VietMapPolyline (1.0.6)
+  - VietMapSolar (1.0.3)
+  - VietMapSpeech (2.0.1)
+  - VietMapTurf (1.0.2)
+
+DEPENDENCIES:
+  - app_settings (from `.symlinks/plugins/app_settings/ios`)
+  - audioplayers_darwin (from `.symlinks/plugins/audioplayers_darwin/darwin`)
+  - awesome_notifications (from `.symlinks/plugins/awesome_notifications/ios`)
+  - Flutter (from `Flutter`)
+  - geocoding_ios (from `.symlinks/plugins/geocoding_ios/ios`)
+  - geolocator_apple (from `.symlinks/plugins/geolocator_apple/darwin`)
+  - google_maps_flutter_ios (from `.symlinks/plugins/google_maps_flutter_ios/ios`)
+  - image_gallery_saver_plus (from `.symlinks/plugins/image_gallery_saver_plus/ios`)
+  - image_picker_ios (from `.symlinks/plugins/image_picker_ios/ios`)
+  - local_auth_darwin (from `.symlinks/plugins/local_auth_darwin/darwin`)
+  - location (from `.symlinks/plugins/location/ios`)
+  - path_provider_foundation (from `.symlinks/plugins/path_provider_foundation/darwin`)
+  - permission_handler_apple (from `.symlinks/plugins/permission_handler_apple/ios`)
+  - pusher_channels_flutter (from `.symlinks/plugins/pusher_channels_flutter/ios`)
+  - rive_common (from `.symlinks/plugins/rive_common/ios`)
+  - shared_preferences_foundation (from `.symlinks/plugins/shared_preferences_foundation/darwin`)
+  - url_launcher_ios (from `.symlinks/plugins/url_launcher_ios/ios`)
+  - vietmap_flutter_gl (from `.symlinks/plugins/vietmap_flutter_gl/ios`)
+  - vietmap_flutter_navigation (from `.symlinks/plugins/vietmap_flutter_navigation/ios`)
+
+SPEC REPOS:
+  trunk:
+    - Google-Maps-iOS-Utils
+    - GoogleMaps
+    - IosAwnCore
+    - NWWebSocket
+    - PusherSwift
+    - TweetNacl
+    - VietMap
+    - VietMapCoreNavigation
+    - VietMapDirections.swift
+    - VietMapNavigation
+    - VietMapPolyline
+    - VietMapSolar
+    - VietMapSpeech
+    - VietMapTurf
+
+EXTERNAL SOURCES:
+  app_settings:
+    :path: ".symlinks/plugins/app_settings/ios"
+  audioplayers_darwin:
+    :path: ".symlinks/plugins/audioplayers_darwin/darwin"
+  awesome_notifications:
+    :path: ".symlinks/plugins/awesome_notifications/ios"
+  Flutter:
+    :path: Flutter
+  geocoding_ios:
+    :path: ".symlinks/plugins/geocoding_ios/ios"
+  geolocator_apple:
+    :path: ".symlinks/plugins/geolocator_apple/darwin"
+  google_maps_flutter_ios:
+    :path: ".symlinks/plugins/google_maps_flutter_ios/ios"
+  image_gallery_saver_plus:
+    :path: ".symlinks/plugins/image_gallery_saver_plus/ios"
+  image_picker_ios:
+    :path: ".symlinks/plugins/image_picker_ios/ios"
+  local_auth_darwin:
+    :path: ".symlinks/plugins/local_auth_darwin/darwin"
+  location:
+    :path: ".symlinks/plugins/location/ios"
+  path_provider_foundation:
+    :path: ".symlinks/plugins/path_provider_foundation/darwin"
+  permission_handler_apple:
+    :path: ".symlinks/plugins/permission_handler_apple/ios"
+  pusher_channels_flutter:
+    :path: ".symlinks/plugins/pusher_channels_flutter/ios"
+  rive_common:
+    :path: ".symlinks/plugins/rive_common/ios"
+  shared_preferences_foundation:
+    :path: ".symlinks/plugins/shared_preferences_foundation/darwin"
+  url_launcher_ios:
+    :path: ".symlinks/plugins/url_launcher_ios/ios"
+  vietmap_flutter_gl:
+    :path: ".symlinks/plugins/vietmap_flutter_gl/ios"
+  vietmap_flutter_navigation:
+    :path: ".symlinks/plugins/vietmap_flutter_navigation/ios"
+
+SPEC CHECKSUMS:
+  app_settings: 58017cd26b604ae98c3e65acbdd8ba173703cc82
+  audioplayers_darwin: 4027b33a8f471d996c13f71cb77f0b1583b5d923
+  awesome_notifications: dd5518ff1c80be03d4f1c40f04da9d9cc2a37af5
+  Flutter: e0871f40cf51350855a761d2e70bf5af5b9b5de7
+  geocoding_ios: eafacae6ad11a1eb56681f7d11df602a5fd49416
+  geolocator_apple: 66b711889fd333205763b83c9dcf0a57a28c7afd
+  Google-Maps-iOS-Utils: 66d6de12be1ce6d3742a54661e7a79cb317a9321
+  google_maps_flutter_ios: e31555a04d1986ab130f2b9f24b6cdc861acc6d3
+  GoogleMaps: 8939898920281c649150e0af74aa291c60f2e77d
+  image_gallery_saver_plus: 782ade975fe6a4600b53e7c1983e3a2979d1e9e5
+  image_picker_ios: c560581cceedb403a6ff17f2f816d7fea1421fc1
+  IosAwnCore: 653786a911089012092ce831f2945cd339855a89
+  local_auth_darwin: fa4b06454df7df8e97c18d7ee55151c57e7af0de
+  location: d5cf8598915965547c3f36761ae9cc4f4e87d22e
+  NWWebSocket: b4741420f1976e1dff4da3edad00c401e4f1d769
+  path_provider_foundation: 2b6b4c569c0fb62ec74538f866245ac84301af46
+  permission_handler_apple: 9878588469a2b0d0fc1e048d9f43605f92e6cec2
+  pusher_channels_flutter: 01297e6e420e0ad61a6e5901e27bb272a6f58ec2
+  PusherSwift: fa3d5f6587c20ad5790de87a5c9b150367b5f0f5
+  rive_common: 4743dbfd2911c99066547a3c6454681e0fa907df
+  shared_preferences_foundation: fcdcbc04712aee1108ac7fda236f363274528f78
+  TweetNacl: 3abf4d1d2082b0114e7a67410e300892448951e6
+  url_launcher_ios: 5334b05cef931de560670eeae103fd3e431ac3fe
+  VietMap: 1fc4a1e27896a19bc8b8a62e2227b1e0116a698d
+  vietmap_flutter_gl: 81ec5ce095f6fe2bb4ff12c35d335e709fb31ec7
+  vietmap_flutter_navigation: f2e7f87033a02ef3ae00eec736e5a3602fe4cd60
+  VietMapCoreNavigation: a5a6e2bed913c321abafca37286647b5b1dc52ed
+  VietMapDirections.swift: d622c98e381281b39f7dcac2b0445ee2f6e1690e
+  VietMapNavigation: 9b9322418f72d279c85640ef5353d20235cbbdc4
+  VietMapPolyline: e599c6d0a0a4b3672957881e2f666ba2141a4e83
+  VietMapSolar: ef412e72efb00b700f2223e701cae66b446bf17b
+  VietMapSpeech: fe5bd0c2ed2757aa7ac59337d74480e25e5a36ed
+  VietMapTurf: 323ba165ae0aeb0fb6622d427e5341c14f4afada
+
+PODFILE CHECKSUM: a85415d2268beafbe684fcdf0ddba7a39e7e8fc6
+
+COCOAPODS: 1.16.2
