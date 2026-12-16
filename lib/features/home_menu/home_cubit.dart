@@ -4,9 +4,12 @@ import 'package:delivery_app/data/repositories/repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class HomeCubit extends BaseCubit<HomeState> {
-  HomeCubit(this.repository) : super(const HomeState());
+  HomeCubit(this.repository, {void Function()? onLoggedOut})
+      : _onLoggedOut = onLoggedOut,
+        super(const HomeState());
 
   final Repository repository;
+  final void Function()? _onLoggedOut;
 
   void resetState() => emit(const HomeState());
 
@@ -77,7 +80,8 @@ class HomeCubit extends BaseCubit<HomeState> {
 
       final response = await repository.logout(token: "$bearer $token");
       if (response.code == 200) {
-        prefs.remove(accessToken);
+        await prefs.remove(accessToken);
+        _onLoggedOut?.call();
         emit(state.copyWith(
             isLogout: false,
             msg: response.msg,

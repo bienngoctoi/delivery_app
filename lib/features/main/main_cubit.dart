@@ -5,9 +5,12 @@ import 'package:delivery_app/features/main/main_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MainCubit extends BaseCubit<MainState> {
-  MainCubit(this.repository) : super(const MainState());
+  MainCubit(this.repository, {void Function()? onLoggedOut})
+      : _onLoggedOut = onLoggedOut,
+        super(const MainState());
 
   final Repository repository;
+  final void Function()? _onLoggedOut;
 
   void resetState() => emit(const MainState());
 
@@ -33,7 +36,8 @@ class MainCubit extends BaseCubit<MainState> {
 
       final response = await repository.logout(token: "$bearer $token");
       if (response.code == 200) {
-        prefs.remove(accessToken);
+        await prefs.remove(accessToken);
+        _onLoggedOut?.call();
         emit(state.copyWith(
             isLogout: false,
             msg: response.msg,

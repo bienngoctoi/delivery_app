@@ -58,7 +58,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
           return BlocConsumer<ProfileCubit, ProfileState>(
             bloc: cubit,
             listener: (context, state) {
-              if (state.code == 401 && state.code == 403) {
+              if (state.code == 401 || state.code == 403) {
                 showSessionExpiredDialog(context);
               }
             },

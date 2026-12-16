@@ -17,7 +17,7 @@ void configureDependencies({
   final container = locator ?? GetIt.instance;
 
   registerDataModule(container, environment);
-  registerServicesModule(container);
+  registerServicesModule(container, environment);
   registerAuthModule(container);
   registerProfileModule(container);
   registerOrdersModule(container);

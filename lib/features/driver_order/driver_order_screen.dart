@@ -1,4 +1,5 @@
 import 'package:delivery_app/core/core.dart';
+import 'package:delivery_app/core/services/socket_service.dart';
 import 'package:delivery_app/data/models/base_response_data.dart';
 import 'package:delivery_app/data/models/detail_batch_model.dart';
 import 'package:delivery_app/features/detail_batch/detail_batch_route.dart';
@@ -26,6 +27,7 @@ class _DriverOrderScreenState extends State<DriverOrderScreen>
         LoadMoreMixin<DetailBatchModel, DriverOrderScreen>,
         SingleTickerProviderStateMixin {
   final DriverOrderCubit cubit = GetIt.instance.get<DriverOrderCubit>();
+  final _socket = GetIt.I<SocketService>();
   late final TabController _tabController;
   static const tabStatuses = ['proces', 'success', 'cancel'];
   String selectedStatus = tabStatuses.first;
@@ -34,6 +36,7 @@ class _DriverOrderScreenState extends State<DriverOrderScreen>
   void initState() {
     cubit.resetState();
     super.initState();
+    _socket.connectionState.addListener(_refreshAfterReconnect);
     _tabController = TabController(length: tabStatuses.length, vsync: this);
     _tabController.addListener(() {
       final status = tabStatuses[_tabController.index];
@@ -45,8 +48,13 @@ class _DriverOrderScreenState extends State<DriverOrderScreen>
 
   @override
   void dispose() {
+    _socket.connectionState.removeListener(_refreshAfterReconnect);
     _tabController.dispose();
     super.dispose();
+  }
+
+  void _refreshAfterReconnect() {
+    if (mounted && _socket.isConnected) refreshCurrentData();
   }
 
   @override

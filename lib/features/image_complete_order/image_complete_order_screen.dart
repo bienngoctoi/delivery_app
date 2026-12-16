@@ -12,8 +12,6 @@ import 'package:delivery_app/shared/dialog/session_expired_dialog.dart';
 import 'package:delivery_app/shared/widgets/custom_button.dart';
 import 'package:delivery_app/shared/widgets/primary_app_bar.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get_it/get_it.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:geolocator/geolocator.dart';
@@ -33,33 +31,26 @@ class _ImageCompleteOrderScreenState extends State<ImageCompleteOrderScreen> {
   File? imageFile;
   double? latitude;
   double? longitude;
-  String token = '';
+  bool _updatingOrder = false;
 
   @override
   void initState() {
     cubit.resetState();
     super.initState();
     _getLocation();
-    _getToken();
   }
 
   Future<void> _getLocation() async {
     try {
       final position = await Geolocator.getCurrentPosition();
+      if (!mounted) return;
       setState(() {
         latitude = position.latitude;
         longitude = position.longitude;
       });
     } catch (e) {
-      print("❌ Lỗi lấy vị trí: $e");
+      debugPrint('Không thể lấy vị trí chụp ảnh: $e');
     }
-  }
-
-  Future<void> _getToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      token = prefs.getString(accessToken) ?? '';
-    });
   }
 
   Future<void> _pickImage() async {
@@ -88,17 +79,47 @@ class _ImageCompleteOrderScreenState extends State<ImageCompleteOrderScreen> {
           );
         },
       );
-      if (result == null) return;
+      if (result == null || !mounted) return;
       source = result;
     } else {
       source = ImageSource.camera;
     }
 
     final pickedFile = await ImagePicker().pickImage(source: source);
-    if (pickedFile != null) {
+    if (pickedFile != null && mounted) {
       setState(() {
         imageFile = File(pickedFile.path);
       });
+    }
+  }
+
+  Future<void> _completeDelivery(
+    UpdateBatchOrderCubit batchUpdate,
+    SocketService socketService,
+  ) async {
+    if (_updatingOrder) return;
+    _updatingOrder = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString(accessToken)?.trim() ?? '';
+      if (!mounted) return;
+      if (token.isEmpty) {
+        showSessionExpiredDialog(context);
+        return;
+      }
+      final result = await batchUpdate.completeOrder(widget.order.id);
+      if (!mounted ||
+          !result.isSuccess ||
+          prefs.getString(accessToken)?.trim() != token) return;
+      socketService.completeMinOrder(
+        batchId: widget.order.batchId ?? '',
+        orderId: widget.order.id,
+        userId: (widget.order.userId ?? 0).toString(),
+        token: token,
+      );
+      Navigator.of(context).pop();
+    } finally {
+      _updatingOrder = false;
     }
   }
 
@@ -113,7 +134,8 @@ class _ImageCompleteOrderScreenState extends State<ImageCompleteOrderScreen> {
         if (state.code != null) {
           hideLoadingDialog(context);
           if (state.code == 401 || state.code == 500) {
-            showSessionExpiredDialog(context);
+            showSessionExpiredDialog(context,
+                invalidateSession: state.code == 401);
           }
           if (state.code == 200 && state.success == true) {
             AwesomeDialog(
@@ -121,18 +143,7 @@ class _ImageCompleteOrderScreenState extends State<ImageCompleteOrderScreen> {
               dialogType: DialogType.success,
               animType: AnimType.scale,
               title: state.msg ?? "Giao hàng thành công",
-              btnOkOnPress: () async {
-                await batchUpdate.completeOrder(widget.order.id);
-                socketService.completeMinOrder(
-                  batchId: widget.order.batchId ?? '',
-                  orderId: widget.order.id,
-                  userId: "${widget.order.userId ?? 0}",
-                  token: token,
-                );
-                Future.delayed(const Duration(milliseconds: 300), () {
-                  Navigator.pop(context);
-                });
-              },
+              btnOkOnPress: () => _completeDelivery(batchUpdate, socketService),
               btnOkText: "Xong",
             ).show();
           }

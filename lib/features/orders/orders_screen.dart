@@ -1,5 +1,6 @@
 import 'package:awesome_dialog/awesome_dialog.dart';
 import 'package:delivery_app/core/core.dart';
+import 'package:delivery_app/core/services/socket_service.dart';
 import 'package:delivery_app/data/models/base_response_data.dart';
 import 'package:delivery_app/data/models/detail_batch_model.dart';
 import 'package:delivery_app/features/detail_batch/detail_batch_route.dart';
@@ -26,11 +27,23 @@ class OrdersScreen extends StatefulWidget {
 class _OrdersScreenState extends State<OrdersScreen>
     with LoadMoreMixin<DetailBatchModel, OrdersScreen> {
   final OrdersCubit cubit = GetIt.instance.get<OrdersCubit>();
+  final _socket = GetIt.I<SocketService>();
 
   @override
   void initState() {
     cubit.resetState();
     super.initState();
+    _socket.connectionState.addListener(_refreshAfterReconnect);
+  }
+
+  void _refreshAfterReconnect() {
+    if (mounted && _socket.isConnected) refreshCurrentData();
+  }
+
+  @override
+  void dispose() {
+    _socket.connectionState.removeListener(_refreshAfterReconnect);
+    super.dispose();
   }
 
   @override

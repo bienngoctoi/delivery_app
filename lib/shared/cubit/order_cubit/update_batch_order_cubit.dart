@@ -15,25 +15,46 @@ class UpdateBatchOrderCubit extends Cubit<UpdateBatchOrderState> {
   Future<UpdateBatchOrderState>
       _updateCallback<T extends UpdateBatchOrderState>(
     Future<CommonSuccessModel?> Function(String bearerToken) updateFunc,
-    T Function(BaseResponseData data) responseFactory,
-  ) async {
+    T Function(BaseResponseData data) responseFactory, {
+    bool showGlobalFeedback = true,
+  }) async {
+    SharedPreferences? prefs;
+    String? requestToken;
+    UpdateBatchOrderState sessionChanged() => UpdateBatchOrderState(
+          error: 'Phiên đăng nhập đã thay đổi. Vui lòng thử lại.',
+          isLoading: false,
+        );
+    if (isClosed) return sessionChanged();
     try {
-      emit(UpdateBatchOrderState(isLoading: true));
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-      final String? token = prefs.getString(accessToken);
-      if (token == null) throw Exception("Token is missing");
+      if (showGlobalFeedback && !isClosed) {
+        emit(UpdateBatchOrderState(isLoading: true));
+      }
+      prefs = await SharedPreferences.getInstance();
+      requestToken = prefs.getString(accessToken);
+      if (requestToken == null || requestToken.trim().isEmpty) {
+        throw Exception("Token is missing");
+      }
+      if (isClosed) return sessionChanged();
 
-      var response = await updateFunc('$bearer $token');
+      var response = await updateFunc('$bearer $requestToken');
+      if (isClosed || prefs.getString(accessToken) != requestToken) {
+        return sessionChanged();
+      }
       if (response == null) throw Exception("Không tìm thấy dữ liệu");
       var state = responseFactory(response);
-      emit(state);
+      if (showGlobalFeedback && !isClosed) emit(state);
       return state;
     } catch (e) {
+      if (isClosed ||
+          (requestToken != null &&
+              prefs?.getString(accessToken) != requestToken)) {
+        return sessionChanged();
+      }
       var state = UpdateBatchOrderState(
         error: e,
         isLoading: false,
       );
-      emit(state);
+      if (showGlobalFeedback && !isClosed) emit(state);
       return state;
     }
   }
@@ -137,7 +158,10 @@ class UpdateBatchOrderCubit extends Cubit<UpdateBatchOrderState> {
     );
   }
 
-  Future<UpdateBatchOrderState> acceptBatchOrder(dynamic batchId) async {
+  Future<UpdateBatchOrderState> acceptBatchOrder(
+    dynamic batchId, {
+    bool showGlobalFeedback = true,
+  }) async {
     return _updateCallback(
       (token) => repository.acceptBatchOrder(
         token: token,
@@ -149,6 +173,7 @@ class UpdateBatchOrderCubit extends Cubit<UpdateBatchOrderState> {
         r,
         batchId: batchId,
       ),
+      showGlobalFeedback: showGlobalFeedback,
     );
   }
 }

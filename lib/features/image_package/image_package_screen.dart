@@ -31,25 +31,25 @@ class _ImagePackageScreenState extends State<ImagePackageScreen> {
   File? imageFile;
   double? latitude;
   double? longitude;
-  String? token;
+  bool _updatingOrder = false;
 
   @override
   void initState() {
     cubit.resetState();
     super.initState();
     _getLocation();
-    _getToken();
   }
 
   Future<void> _getLocation() async {
     try {
       final position = await Geolocator.getCurrentPosition();
+      if (!mounted) return;
       setState(() {
         latitude = position.latitude;
         longitude = position.longitude;
       });
     } catch (e) {
-      print("❌ Lỗi lấy vị trí: $e");
+      debugPrint('Không thể lấy vị trí chụp ảnh: $e');
     }
   }
 
@@ -79,25 +79,48 @@ class _ImagePackageScreenState extends State<ImagePackageScreen> {
           );
         },
       );
-      if (result == null) return;
+      if (result == null || !mounted) return;
       source = result;
     } else {
       source = ImageSource.camera;
     }
 
     final pickedFile = await ImagePicker().pickImage(source: source);
-    if (pickedFile != null) {
+    if (pickedFile != null && mounted) {
       setState(() {
         imageFile = File(pickedFile.path);
       });
     }
   }
 
-  Future<void> _getToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      token = prefs.getString(accessToken);
-    });
+  Future<void> _completePickup(
+    UpdateBatchOrderCubit batchUpdate,
+    SocketService socketService,
+  ) async {
+    if (_updatingOrder) return;
+    _updatingOrder = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString(accessToken)?.trim() ?? '';
+      if (!mounted) return;
+      if (token.isEmpty) {
+        showSessionExpiredDialog(context);
+        return;
+      }
+      final result =
+          await batchUpdate.pickupBatchOrder(widget.detailBatch.batchId);
+      if (!mounted ||
+          !result.isSuccess ||
+          prefs.getString(accessToken)?.trim() != token) return;
+      socketService.pickupBatchOrder(
+        batchId: widget.detailBatch.batchId,
+        userId: '${widget.detailBatch.userId ?? 0}',
+        token: token,
+      );
+      Navigator.of(context).pop();
+    } finally {
+      _updatingOrder = false;
+    }
   }
 
   @override
@@ -113,7 +136,8 @@ class _ImagePackageScreenState extends State<ImagePackageScreen> {
         if (state.code != null) {
           hideLoadingDialog(context);
           if (state.code == 401 || state.code == 500) {
-            showSessionExpiredDialog(context);
+            showSessionExpiredDialog(context,
+                invalidateSession: state.code == 401);
           }
           if (state.code == 200 && state.success == true) {
             AwesomeDialog(
@@ -121,16 +145,7 @@ class _ImagePackageScreenState extends State<ImagePackageScreen> {
               dialogType: DialogType.success,
               animType: AnimType.scale,
               title: state.msg ?? "Cập nhật hình ảnh thành công",
-              btnOkOnPress: () async {
-                await batchUpdate.pickupBatchOrder(widget.detailBatch.batchId);
-                socketService.pickupBatchOrder(
-                    batchId: widget.detailBatch.batchId,
-                    userId: "${widget.detailBatch.userId ?? 0}",
-                    token: token!);
-                Future.delayed(const Duration(milliseconds: 300), () {
-                  Navigator.pop(context);
-                });
-              },
+              btnOkOnPress: () => _completePickup(batchUpdate, socketService),
               btnOkText: "Thoát",
             ).show();
           }
