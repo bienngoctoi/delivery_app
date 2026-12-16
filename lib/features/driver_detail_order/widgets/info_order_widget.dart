@@ -222,12 +222,12 @@ class InfoOrderWidget extends StatelessWidget {
     );
   }
 
-  Widget contentWidget({required String title, required dynamic value}) {
+  Widget contentWidget({required String title, required String? value}) {
     return Row(
       children: [
         Text(title, style: SharedTextTheme.medium14),
         Expanded(
-            child: Text(value,
+            child: Text(value ?? '-',
                 style: SharedTextTheme.bold14, textAlign: TextAlign.right)),
       ],
     );

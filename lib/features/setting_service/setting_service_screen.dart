@@ -18,10 +18,10 @@ class SettingServiceScreen extends StatefulWidget {
   final ProfileDriverData driverData;
 
   @override
-  State<SettingServiceScreen> createState() => _DriverIncomeScreenState();
+  State<SettingServiceScreen> createState() => _SettingServiceScreenState();
 }
 
-class _DriverIncomeScreenState extends State<SettingServiceScreen> {
+class _SettingServiceScreenState extends State<SettingServiceScreen> {
   final cubit = GetIt.instance.get<SettingServiceCubit>();
   bool hasFetch = false;
 
@@ -55,6 +55,9 @@ class _DriverIncomeScreenState extends State<SettingServiceScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final platform = Theme.of(context).platform;
+    final usesCupertinoSwitch =
+        platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
     return BlocConsumer<SettingServiceCubit, SettingServiceState>(
         bloc: cubit,
         listener: (context, state) {
@@ -130,7 +133,8 @@ class _DriverIncomeScreenState extends State<SettingServiceScreen> {
                             child: Switch.adaptive(
                               splashRadius: 20,
                               value: service.enabled == 1,
-                              activeColor: green500,
+                              activeThumbColor: usesCupertinoSwitch ? null : green500,
+                              activeTrackColor: usesCupertinoSwitch ? green500 : null,
                               inactiveThumbColor: grey800,
                               inactiveTrackColor: grey400,
                               onChanged: (value) async {

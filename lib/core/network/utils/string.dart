@@ -17,5 +17,4 @@ int userId = 0;
 String fullName = "fullName";
 String phone = "phone";
 String pass = "password";
-const GOOGLE_API_KEY = "AIzaSyA3GNNFLLpPk0se1i0NlSJDSeedU0BeE6c";
-const VIETMAP_API_KEY = "5c9b5c048edc641118ca8c847a19adaa0e52df50a7118540";
+const vietmapApiKey = "5c9b5c048edc641118ca8c847a19adaa0e52df50a7118540";

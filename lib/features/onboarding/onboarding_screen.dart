@@ -17,22 +17,27 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   int currentPage = 0;
-  PageController pageController = PageController(initialPage: 0);
+  final pageController = PageController();
 
   @override
   void initState() {
     super.initState();
     _checkSeenOnboarding();
-    setSeenOnboarding();
+  }
+
+  @override
+  void dispose() {
+    pageController.dispose();
+    super.dispose();
   }
 
   Future<void> _checkSeenOnboarding() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final bool? seenOnboarding = prefs.getBool("seenOnboarding");
-    if (seenOnboarding == true) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        context.go(AppRoutes.loginScreen);
-      });
+    if (!mounted) return;
+    if (prefs.getBool('seenOnboarding') == true) {
+      context.go(AppRoutes.loginScreen);
+    } else {
+      await prefs.setBool('seenOnboarding', true);
     }
   }
 
@@ -47,11 +52,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         borderRadius: BorderRadius.circular(6),
       ),
     );
-  }
-
-  Future<void> setSeenOnboarding() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setBool("seenOnboarding", true);
   }
 
   @override
@@ -116,18 +116,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 // borderRadius: 16,
                 textColor: yellow500,
                 buttonSize: const Size(double.infinity, 52), onPressed: () {
-              setSeenOnboarding().then((_) {
-                context.go(AppRoutes.loginScreen);
-              });
+              context.go(AppRoutes.loginScreen);
             }),
             const SizedBox(height: 10),
             AppButton.buttonApp(
               currentPage == onboardingData.length - 1 ? "Bắt đầu" : "Tiếp",
               onPressed: () {
                 if (currentPage == onboardingData.length - 1) {
-                  setSeenOnboarding().then((_) {
-                    context.go(AppRoutes.loginScreen);
-                  });
+                  context.go(AppRoutes.loginScreen);
                 } else {
                   pageController.nextPage(
                     duration: const Duration(milliseconds: 500),

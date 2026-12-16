@@ -322,27 +322,27 @@ class AppButton extends StatelessWidget {
     return TextButton(
       onPressed: onPressed,
       style: ButtonStyle(
-        shape: MaterialStatePropertyAll(
+        shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(borderRadius ?? 4),
           ),
         ),
-        minimumSize: MaterialStatePropertyAll(buttonSize),
-        side: MaterialStatePropertyAll(borderSide),
-        foregroundColor: MaterialStateProperty.resolveWith((states) {
-          if (states.contains(MaterialState.disabled)) {
+        minimumSize: WidgetStatePropertyAll(buttonSize),
+        side: WidgetStatePropertyAll(borderSide),
+        foregroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
             return SharedColors.neutral5;
           }
           return textColor;
         }),
-        backgroundColor: MaterialStateProperty.resolveWith((states) {
-          if (states.contains(MaterialState.disabled)) {
+        backgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
             return SharedColors.neutral6;
           }
           return backgroundColor;
         }),
-        overlayColor: MaterialStatePropertyAll(overlayColor),
-        textStyle: MaterialStateProperty.resolveWith((states) {
+        overlayColor: WidgetStatePropertyAll(overlayColor),
+        textStyle: WidgetStateProperty.resolveWith((states) {
           final defaultStyle = SharedTextTheme.medium16.copyWith(
             height: 22 / 16,
           );

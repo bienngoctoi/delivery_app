@@ -1,124 +1,25 @@
 import 'dart:developer';
 
 import 'package:delivery_app/core/core.dart';
-import 'package:delivery_app/core/network/utils/string.dart';
 import 'package:delivery_app/data/helper/formatter.dart';
 import 'package:delivery_app/data/models/detail_order_model.dart';
 import 'package:delivery_app/shared/consts/colors.dart';
+import 'package:delivery_app/shared/widgets/order_route_preview.dart';
 import 'package:delivery_app/shared/widgets/primary_app_bar.dart';
 import 'package:delivery_app/shared/widgets/widgets.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:vietmap_flutter_gl/vietmap_flutter_gl.dart';
 
-class DetailOrderScreen extends StatefulWidget {
+class DetailOrderScreen extends StatelessWidget {
   const DetailOrderScreen({super.key, required this.orderHdr});
   final DetailOrderModel orderHdr;
-
-  @override
-  State<DetailOrderScreen> createState() => _DetailOrderScreenState();
-}
-
-class _DetailOrderScreenState extends State<DetailOrderScreen> {
-  VietmapController? _mapController;
-  late final LatLng pickupLocation;
-  late final LatLng dropoffLocation;
-  bool _markersVisible = false;
-  List<LatLng> routePoints = [];
-  Line? _polylineId;
-  @override
-  void initState() {
-    super.initState();
-    pickupLocation = LatLng(
-      double.tryParse(widget.orderHdr.pickupLat ?? '') ?? 0.0,
-      double.tryParse(widget.orderHdr.pickupLng ?? '') ?? 0.0,
-    );
-    dropoffLocation = LatLng(
-      double.tryParse(widget.orderHdr.dropoffLat ?? '') ?? 0.0,
-      double.tryParse(widget.orderHdr.dropoffLng ?? '') ?? 0.0,
-    );
-
-    _mapController?.addPolyline(PolylineOptions(geometry: [
-      LatLng(double.parse(widget.orderHdr.pickupLat ?? ""),
-          double.parse(widget.orderHdr.pickupLng ?? "")),
-      LatLng(double.parse(widget.orderHdr.dropoffLat ?? ""),
-          double.parse(widget.orderHdr.dropoffLng ?? ""))
-    ], polylineColor: yellow500, polylineWidth: 3));
-  }
-
-  LatLng _getCenterPoint() {
-    return LatLng(
-      (pickupLocation.latitude + dropoffLocation.latitude) / 2,
-      (pickupLocation.longitude + dropoffLocation.longitude) / 2,
-    );
-  }
-
-  double _calculateZoomLevel() {
-    final latDiff = (pickupLocation.latitude - dropoffLocation.latitude).abs();
-    final lngDiff =
-        (pickupLocation.longitude - dropoffLocation.longitude).abs();
-
-    if (latDiff > 0.1 || lngDiff > 0.1) {
-      return 8;
-    } else if (latDiff > 0.05 || lngDiff > 0.05) {
-      return 10;
-    } else {
-      return 12;
-    }
-  }
-
-  Future<void> _fitCameraToBounds(LatLng p1, LatLng p2) async {
-    final southWest = LatLng(
-      p1.latitude < p2.latitude ? p1.latitude : p2.latitude,
-      p1.longitude < p2.longitude ? p1.longitude : p2.longitude,
-    );
-    final northEast = LatLng(
-      p1.latitude > p2.latitude ? p1.latitude : p2.latitude,
-      p1.longitude > p2.longitude ? p1.longitude : p2.longitude,
-    );
-
-    await _mapController?.animateCamera(
-      CameraUpdate.newLatLngBounds(
-        LatLngBounds(southwest: southWest, northeast: northEast),
-        left: 50,
-        top: 50,
-        right: 50,
-        bottom: 100,
-      ),
-    );
-
-    setState(() {
-      _markersVisible = true;
-    });
-
-    _drawRoute();
-  }
-
-  void _drawRoute() async {
-    if (_mapController == null) return;
-
-    if (_polylineId != null) {
-      _mapController!.removePolyline(_polylineId!);
-    }
-
-    List<LatLng> routePoints = [pickupLocation, dropoffLocation];
-
-    _polylineId = await _mapController!.addPolyline(
-      PolylineOptions(
-        geometry: routePoints,
-        polylineColor: blue500,
-        polylineWidth: 5,
-        polylineOpacity: 0.8,
-      ),
-    );
-  }
 
   Future<void> callPhoneNumber(String phoneNumber) async {
     final uri = Uri.parse('tel:$phoneNumber');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
     } else {
-      log('⚠️ Không thể mở trình gọi điện với số $phoneNumber');
+      log('⚠️ Không thể mở trình gọi điện');
     }
   }
 
@@ -131,57 +32,7 @@ class _DetailOrderScreenState extends State<DetailOrderScreen> {
         body: CustomScrollView(
           physics: const NeverScrollableScrollPhysics(),
           slivers: [
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: MediaQuery.of(context).size.height * 0.25,
-                child: Stack(
-                  children: [
-                    VietmapGL(
-                      trackCameraPosition: true,
-                      styleString:
-                          'https://maps.vietmap.vn/api/maps/raster/styles.json?apikey=$VIETMAP_API_KEY',
-                      initialCameraPosition: CameraPosition(
-                        target: _getCenterPoint(),
-                        zoom: _calculateZoomLevel(),
-                      ),
-                      onMapCreated: (VietmapController controller) {
-                        _fitCameraToBounds(pickupLocation, dropoffLocation);
-                        setState(() {
-                          _mapController = controller;
-                        });
-                        _fitCameraToBounds(pickupLocation, dropoffLocation);
-                      },
-                    ),
-                    if (_mapController != null && _markersVisible)
-                      MarkerLayer(
-                        mapController: _mapController!,
-                        markers: [
-                          Marker(
-                              width: 30,
-                              height: 30,
-                              alignment: Alignment.bottomCenter,
-                              child: const Icon(
-                                CupertinoIcons.location_solid,
-                                color: red500,
-                                size: 30,
-                              ),
-                              latLng: pickupLocation),
-                          Marker(
-                              width: 30,
-                              height: 30,
-                              alignment: Alignment.bottomCenter,
-                              child: const Icon(
-                                CupertinoIcons.location_solid,
-                                color: blue500,
-                                size: 30,
-                              ),
-                              latLng: dropoffLocation)
-                        ],
-                      )
-                  ],
-                ),
-              ),
-            ),
+            SliverToBoxAdapter(child: OrderRoutePreview(order: orderHdr)),
             SliverFillRemaining(child: infoOrder())
           ],
         ),
@@ -205,7 +56,7 @@ class _DetailOrderScreenState extends State<DetailOrderScreen> {
                 Text("Mã đơn hàng: ", style: SharedTextTheme.medium16),
                 Expanded(
                   child: Text(
-                    widget.orderHdr.orderCode ?? "",
+                    orderHdr.orderCode ?? "",
                     style: SharedTextTheme.bold16.copyWith(color: black),
                   ),
                 ),
@@ -250,7 +101,7 @@ class _DetailOrderScreenState extends State<DetailOrderScreen> {
                       ),
                       SizedBox(width: 5.w),
                       Text(
-                        widget.orderHdr.pickupName ?? "",
+                        orderHdr.pickupName ?? "",
                         style:
                             SharedTextTheme.semibold14.copyWith(color: black),
                       )
@@ -266,9 +117,9 @@ class _DetailOrderScreenState extends State<DetailOrderScreen> {
                       SizedBox(width: 5.w),
                       GestureDetector(
                         onTap: () =>
-                            callPhoneNumber(widget.orderHdr.pickupPhone ?? ""),
+                            callPhoneNumber(orderHdr.pickupPhone ?? ""),
                         child: Text(
-                          widget.orderHdr.pickupPhone ?? "",
+                          orderHdr.pickupPhone ?? "",
                           style:
                               SharedTextTheme.semibold14.copyWith(color: black),
                         ),
@@ -277,7 +128,7 @@ class _DetailOrderScreenState extends State<DetailOrderScreen> {
                   ),
                   SizedBox(height: 5.h),
                   Text(
-                    widget.orderHdr.pickupAddress ?? "",
+                    orderHdr.pickupAddress ?? "",
                     style: SharedTextTheme.semibold14.copyWith(color: black),
                   )
                 ],
@@ -323,7 +174,7 @@ class _DetailOrderScreenState extends State<DetailOrderScreen> {
                       ),
                       SizedBox(width: 5.w),
                       Text(
-                        widget.orderHdr.dropoffName ?? "",
+                        orderHdr.dropoffName ?? "",
                         style:
                             SharedTextTheme.semibold14.copyWith(color: black),
                       )
@@ -339,9 +190,9 @@ class _DetailOrderScreenState extends State<DetailOrderScreen> {
                       SizedBox(width: 5.w),
                       GestureDetector(
                         onTap: () =>
-                            callPhoneNumber(widget.orderHdr.dropoffPhone ?? ""),
+                            callPhoneNumber(orderHdr.dropoffPhone ?? ""),
                         child: Text(
-                          widget.orderHdr.dropoffPhone ?? "",
+                          orderHdr.dropoffPhone ?? "",
                           style:
                               SharedTextTheme.semibold14.copyWith(color: black),
                         ),
@@ -350,7 +201,7 @@ class _DetailOrderScreenState extends State<DetailOrderScreen> {
                   ),
                   SizedBox(height: 5.h),
                   Text(
-                    widget.orderHdr.dropoffAddress ?? "",
+                    orderHdr.dropoffAddress ?? "",
                     style: SharedTextTheme.semibold14.copyWith(color: black),
                   )
                 ],
@@ -379,26 +230,26 @@ class _DetailOrderScreenState extends State<DetailOrderScreen> {
                   ),
                   contentWidget(
                       title: "Loại đơn",
-                      value: widget.orderHdr.itemType ?? "-"),
+                      value: orderHdr.itemType ?? "-"),
                   contentWidget(
                       title: "Ghi chú",
-                      value: widget.orderHdr.itemDescription ?? "-"),
+                      value: orderHdr.itemDescription ?? "-"),
                   contentWidget(
                       title: "Khối lượng hàng",
-                      value: "${widget.orderHdr.weight ?? "-"} Kg"),
+                      value: "${orderHdr.weight ?? "-"} Kg"),
                   contentWidget(
                       title: "Chiều rộng hàng",
-                      value: "${widget.orderHdr.width ?? "-"} cm"),
+                      value: "${orderHdr.width ?? "-"} cm"),
                   contentWidget(
                       title: "Chiều cao hàng",
-                      value: "${widget.orderHdr.height ?? "-"} cm"),
+                      value: "${orderHdr.height ?? "-"} cm"),
                   const Divider(color: Colors.grey, thickness: 1),
                   contentWidget(
                       title: "Giá tiền",
-                      value: widget.orderHdr.estimatedFee?.toCurrencyFormat()),
+                      value: orderHdr.estimatedFee?.toCurrencyFormat()),
                   contentWidget(
                       title: "Tổng tiền",
-                      value: widget.orderHdr.actualFee?.toCurrencyFormat()),
+                      value: orderHdr.actualFee?.toCurrencyFormat()),
                 ],
               ),
             ),
@@ -408,12 +259,12 @@ class _DetailOrderScreenState extends State<DetailOrderScreen> {
     );
   }
 
-  Widget contentWidget({required String title, required dynamic value}) {
+  Widget contentWidget({required String title, required String? value}) {
     return Row(
       children: [
         Text(title, style: SharedTextTheme.medium14),
         Expanded(
-            child: Text(value,
+            child: Text(value ?? '-',
                 style: SharedTextTheme.bold14, textAlign: TextAlign.right)),
       ],
     );

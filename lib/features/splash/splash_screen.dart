@@ -18,15 +18,23 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen> {
   final cubit = GetIt.instance.get<SplashCubit>();
   final cubitProfile = GetIt.instance.get<ProfileCubit>();
+
   @override
   void initState() {
-    cubit.onInit();
     super.initState();
+    cubit.onInit();
     _checkToken();
+  }
+
+  @override
+  void dispose() {
+    cubit.close();
+    super.dispose();
   }
 
   Future<void> _checkToken() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     final String? token = prefs.getString(accessToken);
 
     if (token != null && token.isNotEmpty) {
@@ -34,10 +42,10 @@ class _SplashScreenState extends State<SplashScreen> {
         Future.delayed(const Duration(seconds: 2)),
         cubitProfile.getUserProfile(),
       ]);
-      _handleUserProfile();
+      if (mounted) _handleUserProfile();
     } else {
       await Future.delayed(const Duration(seconds: 2));
-      context.go(AppRoutes.onboardingScreen);
+      if (mounted) context.go(AppRoutes.onboardingScreen);
     }
   }
 
@@ -52,10 +60,8 @@ class _SplashScreenState extends State<SplashScreen> {
       } else {
         context.go(AppRoutes.mainScreen);
       }
-    } else if (state.code != 200) {
-      context.go(AppRoutes.loginScreen);
     } else {
-      context.go(AppRoutes.onboardingScreen);
+      context.go(AppRoutes.loginScreen);
     }
   }
 

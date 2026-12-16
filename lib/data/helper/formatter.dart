@@ -20,12 +20,11 @@ class Formatter {
     }
   }
 
-  static String formatDistance(distanceInMetter) {
+  static String formatDistance(Object? distanceInMeters) {
     try {
-      var meters = distanceInMetter;
-      if (meters is! num) {
-        meters = num.parse(meters.toString());
-      }
+      final meters = distanceInMeters is num
+          ? distanceInMeters
+          : num.parse(distanceInMeters.toString());
       if (meters < 1000) {
         return '${meters.toStringAsFixed(0)} m';
       } else {

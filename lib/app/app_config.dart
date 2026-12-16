@@ -1,4 +1,4 @@
-import '../core/core.dart';
+import '../core/environment.dart';
 
 class AppConfig {
   // final urlSocket = 'http://103.216.119.162:3034'; //development

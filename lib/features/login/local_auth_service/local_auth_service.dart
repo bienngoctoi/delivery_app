@@ -12,13 +12,8 @@ class LocalAuthService {
     try {
       if (!await _canAuthenticate()) return false;
       return await _auth.authenticate(
-          localizedReason: "Use Biometric to authenticate",
-          authMessages: const [],
-          options: const AuthenticationOptions(
-              biometricOnly: true,
-              stickyAuth: true,
-              useErrorDialogs: true,
-              sensitiveTransaction: true));
+        localizedReason: "Use Biometric to authenticate",
+      );
     } catch (e) {
       log(e.toString());
       return false;

@@ -1,14 +1,13 @@
 import 'dart:io';
 
 import 'package:delivery_app/data/models/balance_wallet_model_response.dart';
-import 'package:delivery_app/data/models/base_response_data.dart';
 import 'package:delivery_app/data/models/common_success_model.dart';
-import 'package:delivery_app/data/models/detail_batch_model.dart';
 import 'package:delivery_app/data/models/detail_batch_model_response.dart';
 import 'package:delivery_app/data/models/driver_service_model_response.dart';
 import 'package:delivery_app/data/models/driver_transaction_model_response.dart';
 import 'package:delivery_app/data/models/generate_qr_model_response.dart';
 import 'package:delivery_app/data/models/income_driver_model.dart';
+import 'package:delivery_app/data/models/list_order_model_response.dart';
 import 'package:delivery_app/data/models/login_response_model.dart';
 import 'package:delivery_app/data/models/logout_model.dart';
 import 'package:delivery_app/data/models/profile_model.dart';
@@ -19,7 +18,6 @@ import 'package:delivery_app/data/models/vehicle_model.dart';
 import 'package:delivery_app/data/repositories/repositories.dart';
 import 'package:delivery_app/data/repositories/repository.dart';
 import 'package:delivery_app/data/sources/base_api.dart';
-import 'package:delivery_app/features/orders/orders_cubit.dart';
 
 class RepositoryImpl extends BaseRepository implements Repository {
   RepositoryImpl(
@@ -62,15 +60,6 @@ class RepositoryImpl extends BaseRepository implements Repository {
     String? address,
     File? avatarFile,
   }) async {
-    // MultipartFile? avatarMultipart;
-
-    // if (avatarFile != null) {
-    //   avatarMultipart = await MultipartFile.fromFile(
-    //     avatarFile.path,
-    //     filename: avatarFile.path.split('/').last,
-    //   );
-    // }
-
     return request<CommonSuccessModel>(
       () => baseApi.updateProfile(
         token: token,
@@ -224,12 +213,12 @@ class RepositoryImpl extends BaseRepository implements Repository {
   }
 
   @override
-  Future<PagingResponseData<DetailBatchModel>> getAvailableOrders({
+  Future<ListOrderModelResponse> getAvailableOrders({
     required String token,
     required int page,
     required int limit,
   }) async {
-    return request<PagingResponseData<DetailBatchModel>>(() =>
+    return request<ListOrderModelResponse>(() =>
         baseApi.getAvailableOrder(token: token, page: page, limit: limit));
   }
 
@@ -357,12 +346,13 @@ class RepositoryImpl extends BaseRepository implements Repository {
     required int perPage,
     required String status,
   }) async {
-    return request<ListOrderModelResponse>(() => baseApi.getDriverOrders(
-          token: token,
-          page: page,
-          perPage: perPage,
-          status: status,
-        ));
+    return request<ListOrderModelResponse>(
+        () => baseApi.getDriverOrders(
+              token: token,
+              page: page,
+              perPage: perPage,
+              status: status,
+            ));
   }
 
   @override

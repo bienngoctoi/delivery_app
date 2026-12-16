@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:awesome_dialog/awesome_dialog.dart';
 import 'package:delivery_app/app/app_routes.dart';
 import 'package:delivery_app/core/core.dart';
@@ -41,7 +39,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   @override
   void initState() {
-    log("${widget.phone} ${widget.otp}");
     cubit.resetState();
     super.initState();
   }
@@ -58,10 +55,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     return BlocListener<ResetPasswordCubit, ResetPasswordState>(
       bloc: cubit,
       listener: (context, state) async {
-        if (state.isLoading) showLoadingDialog(context, null, null);
-        if (state.code != null) {
+        if (state.isLoading) {
+          showLoadingDialog(context, null, null);
+          return;
+        }
+        if (state.success != null) {
           hideLoadingDialog(context);
-          if (state.code != 200 && state.success == false) {
+          if (state.success == false) {
             await AwesomeDialog(
                     context: context,
                     dialogType: DialogType.error,
@@ -70,7 +70,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     btnCancelOnPress: () {},
                     btnCancelText: "ĐÓNG")
                 .show();
-            cubit.resetState();
+            if (context.mounted) cubit.resetState();
+            return;
           }
           if (state.code == 200 && state.success == true) {
             await AwesomeDialog(

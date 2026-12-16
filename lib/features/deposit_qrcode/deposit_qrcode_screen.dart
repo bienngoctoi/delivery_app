@@ -36,55 +36,51 @@ class _DepositQrcodeScreenState extends State<DepositQrcodeScreen> {
   }
 
   Future<void> saveQrImageToGallery() async {
-    final boundary =
-        qrKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-    if (boundary == null) return;
-
-    if (!await Permission.storage.request().isGranted &&
-        !await Permission.photos.request().isGranted) {
+    final granted = await Permission.storage.request().isGranted ||
+        await Permission.photos.request().isGranted;
+    if (!mounted) return;
+    if (!granted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Cần cấp quyền để lưu ảnh")),
       );
       return;
     }
 
-    final image = await boundary.toImage(pixelRatio: 3.0);
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-    final pngBytes = byteData!.buffer.asUint8List();
+    final boundary =
+        qrKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    if (boundary == null || !boundary.attached) return;
 
-    final result = await ImageGallerySaverPlus.saveImage(
-      pngBytes,
-      name: "qr_${DateTime.now().millisecondsSinceEpoch}",
-      quality: 100,
-    );
-
-    if (result['isSuccess'] == true) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            "Đã lưu QR vào thư viện ảnh",
-            style: SharedTextTheme.bold12.copyWith(color: colorWhite),
-          ),
-          duration: const Duration(seconds: 1),
-          margin: EdgeInsets.symmetric(vertical: 8.h, horizontal: 16.w),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: green500,
-        ),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            "Lưu ảnh thất bại",
-            style: SharedTextTheme.bold12.copyWith(color: colorWhite),
-          ),
-          duration: const Duration(seconds: 1),
-          margin: EdgeInsets.symmetric(vertical: 8.h, horizontal: 16.w),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: red500,
-        ),
-      );
+    var saved = false;
+    try {
+      final image = await boundary.toImage(pixelRatio: 3.0);
+      final bytes = await image
+          .toByteData(format: ui.ImageByteFormat.png)
+          .whenComplete(image.dispose);
+      if (!mounted) return;
+      if (bytes != null) {
+        final result = await ImageGallerySaverPlus.saveImage(
+          bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+          name: "qr_${DateTime.now().millisecondsSinceEpoch}",
+          quality: 100,
+        );
+        saved = result is Map && result['isSuccess'] == true;
+      }
+    } on Exception {
+      saved = false;
     }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          saved ? "Đã lưu QR vào thư viện ảnh" : "Lưu ảnh thất bại",
+          style: SharedTextTheme.bold12.copyWith(color: colorWhite),
+        ),
+        duration: const Duration(seconds: 1),
+        margin: EdgeInsets.symmetric(vertical: 8.h, horizontal: 16.w),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: saved ? green500 : red500,
+      ),
+    );
   }
 
   @override
@@ -200,7 +196,7 @@ class _DepositQrcodeScreenState extends State<DepositQrcodeScreen> {
                                 borderRadius: BorderRadius.circular(16),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.grey.withOpacity(0.2),
+                                    color: Colors.grey.withValues(alpha: 0.2),
                                     spreadRadius: 2,
                                     blurRadius: 5,
                                     offset: const Offset(0, 3),

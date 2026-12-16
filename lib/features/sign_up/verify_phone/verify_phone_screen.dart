@@ -1,13 +1,12 @@
 import 'package:awesome_dialog/awesome_dialog.dart';
 import 'package:delivery_app/app/app_routes.dart';
 import 'package:delivery_app/core/core.dart';
-import 'package:delivery_app/core/exceptions/exceptions.dart';
 import 'package:delivery_app/features/login/login_cubit.dart';
 import 'package:delivery_app/features/sign_up/verify_phone/blocs/verify_phone_bloc.dart';
 import 'package:delivery_app/features/sign_up/verify_phone/blocs/verify_phone_event.dart';
 import 'package:delivery_app/features/sign_up/verify_phone/blocs/verify_phone_state.dart';
 import 'package:delivery_app/shared/consts/colors.dart';
-import 'package:delivery_app/shared/dialog/loading_dialog.dart';
+import 'package:delivery_app/shared/widgets/widgets.dart';
 import 'package:delivery_app/shared/widgets/custom_button.dart';
 import 'package:flutter_otp_text_field/flutter_otp_text_field.dart';
 import 'package:get_it/get_it.dart';
@@ -39,77 +38,48 @@ class _VerifyPhoneScreenState extends State<VerifyPhoneScreen> {
   final bloc = GetIt.instance.get<VerifyPhoneBloc>();
   final loginCubit = GetIt.instance.get<LoginCubit>();
 
-  @override
-  void initState() {
-    super.initState();
-  }
+  bool _loggingIn = false;
 
-  void handleLoginState(_, LoginState state) {
-    try {
-      if (state.isLoading) showLoadingDialog(context, null, null);
-      if (state.code != null) {
-        if (state.isSuccess == true) {
-          context.go(AppRoutes.kycVerifyScreen);
-        } else if (state.isSuccess == false) {
-          context.go(AppRoutes.loginScreen);
-        }
+  Future<void> _handleVerification(BuildContext context, VerifyPhoneState state) async {
+    if (state is SuccessVerifyPhoneState) {
+      if (_loggingIn) return;
+      setState(() => _loggingIn = true);
+      try {
+        await loginCubit.login(username: widget.phone, password: widget.password);
+        if (!context.mounted) return;
+        context.go(loginCubit.state.isSuccess ? AppRoutes.kycVerifyScreen : AppRoutes.loginScreen);
+      } finally {
+        if (mounted) setState(() => _loggingIn = false);
       }
-    } on ServiceException {
+      return;
+    }
+
+    final error = switch (state) {
+      FailedVerifyPhoneState(:final msg) => msg,
+      FailedResendOTPState(:final msg) => msg,
+      _ => null,
+    };
+    if (error != null) {
       AwesomeDialog(
         context: context,
         dialogType: DialogType.error,
         animType: AnimType.rightSlide,
-        title: ServiceException().message,
+        title: error,
         btnCancelOnPress: () {},
-        btnCancelText: "Thoát",
+        btnCancelText: "ĐÓNG",
       ).show();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<LoginCubit, LoginState>(
-      bloc: loginCubit,
-      listener: handleLoginState,
-      child: BlocConsumer<VerifyPhoneBloc, VerifyPhoneState>(
-          bloc: bloc,
-          listener: (context, state) async {
-            if (state is LoadVerifyPhoneState || state is ResendOTPState) {
-              showLoadingDialog(context, null, null);
-            }
-            if (state is FailedVerifyPhoneState) {
-              hideLoadingDialog(context);
-              await AwesomeDialog(
-                      context: context,
-                      dialogType: DialogType.error,
-                      animType: AnimType.rightSlide,
-                      title: state.msg,
-                      btnCancelOnPress: () {},
-                      btnCancelText: "ĐÓNG")
-                  .show();
-            }
-            if (state is FailedResendOTPState) {
-              hideLoadingDialog(context);
-              await AwesomeDialog(
-                      context: context,
-                      dialogType: DialogType.error,
-                      animType: AnimType.rightSlide,
-                      title: state.msg,
-                      btnCancelOnPress: () {},
-                      btnCancelText: "ĐÓNG")
-                  .show();
-            }
-            if (state is SuccessResendOTPState) {
-              hideLoadingDialog(context);
-            }
-
-            if (state is SuccessVerifyPhoneState) {
-              loginCubit.login(
-                  username: widget.phone, password: widget.password);
-            }
-          },
-          builder: (context, state) {
-            return Scaffold(
+    return BlocConsumer<VerifyPhoneBloc, VerifyPhoneState>(
+      bloc: bloc,
+      listener: _handleVerification,
+      builder: (context, state) {
+        return TopLayout.loading(
+          showLoading: _loggingIn || state is LoadVerifyPhoneState || state is ResendOTPState,
+          child: Scaffold(
               backgroundColor: violet100,
               body: SafeArea(
                 child: SingleChildScrollView(
@@ -191,8 +161,9 @@ class _VerifyPhoneScreenState extends State<VerifyPhoneScreen> {
                   onPressed: () {},
                 ),
               ),
-            );
-          }),
+          ),
+        );
+      },
     );
   }
 }

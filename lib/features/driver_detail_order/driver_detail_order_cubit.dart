@@ -42,16 +42,16 @@ class DriverDetailOrderCubit extends BaseCubit<DriverDetailOrderState> {
 
 class DriverDetailOrderState extends BaseState {
   const DriverDetailOrderState({
-    bool isLoading = false,
-    String? msg,
-    int? code,
-    bool? success,
+    super.isLoading,
+    super.msg,
+    super.code,
+    super.success,
     this.detailOrder,
     this.picking = false,
     this.pickSuccess,
     this.starting = false,
     this.startSuccess,
-  }) : super(isLoading: isLoading, msg: msg, code: code, success: success);
+  });
 
   final DetailOrderModelResponse? detailOrder;
   final bool picking;

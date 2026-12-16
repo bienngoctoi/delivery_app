@@ -3,8 +3,6 @@ import 'package:delivery_app/core/network/utils/formatter.dart';
 import 'package:delivery_app/data/helper/formatter.dart';
 import 'package:delivery_app/data/models/income_driver_model.dart';
 import 'package:delivery_app/shared/consts/colors.dart';
-import 'package:delivery_app/shared/consts/consts.dart';
-import 'package:flutter/material.dart';
 
 class DriverIncomeItem extends StatelessWidget {
   const DriverIncomeItem({super.key, required this.data, required this.index});

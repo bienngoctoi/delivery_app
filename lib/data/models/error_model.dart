@@ -25,13 +25,24 @@ class ErrorModel extends Equatable {
       };
 
   factory ErrorModel.fromJson(Map<String, dynamic> map) {
+    final message = switch (map['message']) {
+      String text => text.trim(),
+      List messages => messages
+          .whereType<String>()
+          .map((text) => text.trim())
+          .where((text) => text.isNotEmpty)
+          .join(', '),
+      _ => '',
+    };
+    final error = map['error'];
     return ErrorModel(
-      statusCode: map['code'], error: map['error'], message: map['message'],
-      // message: map['message'] != null
-      //     ? map['message'] is List
-      //         ? (map['message'] as List).join(', ')
-      //         : map['message']
-      //     : null,
+      statusCode: switch (map['code']) {
+        int code => code,
+        String code => int.tryParse(code),
+        _ => null,
+      },
+      error: error is String ? error : null,
+      message: message.isEmpty ? null : message,
     );
   }
 }

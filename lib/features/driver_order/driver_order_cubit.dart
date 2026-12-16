@@ -1,7 +1,8 @@
 import 'package:delivery_app/core/cubit/cubit.dart';
+import 'package:delivery_app/core/exceptions/exceptions.dart';
 import 'package:delivery_app/core/network/utils/string.dart';
+import 'package:delivery_app/data/models/list_order_model_response.dart';
 import 'package:delivery_app/data/repositories/repository.dart';
-import 'package:delivery_app/features/orders/orders_cubit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class DriverOrderCubit extends BaseCubit<DriverOrderState> {
@@ -9,32 +10,47 @@ class DriverOrderCubit extends BaseCubit<DriverOrderState> {
 
   final Repository repository;
 
-  void resetState() => emit(const DriverOrderState());
+  int _requestId = 0;
 
-  Future<void> getDriverOrder({
+  void resetState() {
+    _requestId++;
+    emit(const DriverOrderState());
+  }
+
+  Future<ListOrderModelResponse?> getDriverOrder({
     required int page,
     required int perPage,
     required String status,
   }) async {
+    final requestId = ++_requestId;
+    emit(const DriverOrderState(isLoading: true));
     try {
-      emit(state.copyWith(isLoading: true));
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-      final String? token = prefs.getString(accessToken);
-      if (token == null) throw Exception("Token is missing");
-      var response = await repository.getDriverOrders(
+      final prefs = await SharedPreferences.getInstance();
+      if (isClosed || requestId != _requestId) return null;
+      final token = prefs.getString(accessToken);
+      if (token == null || token.isEmpty) throw Exception('Token is missing');
+      final response = await repository.getDriverOrders(
         token: "$bearer $token",
         page: page,
         perPage: perPage,
         status: status,
       );
-      emit(state.copyWith(
-          model: response,
-          isLoading: false,
-          code: response.code,
-          msg: response.message,
-          success: true));
-    } catch (e) {
-      emit(state.copyWith(isLoading: false, msg: e.toString(), success: false));
+      if (isClosed || requestId != _requestId) return null;
+      emit(DriverOrderState(
+        model: response.isScuccess ? response : null,
+        code: response.code,
+        msg: response.message,
+        success: response.isScuccess,
+      ));
+      return response;
+    } catch (error) {
+      if (isClosed || requestId != _requestId) return null;
+      emit(DriverOrderState(
+        msg: error.toString(),
+        code: error is ServiceException ? error.statusCode : null,
+        success: false,
+      ));
+      return null;
     }
   }
 }

@@ -1,7 +1,7 @@
 import 'package:delivery_app/core/cubit/cubit.dart';
+import 'package:delivery_app/core/exceptions/exceptions.dart';
 import 'package:delivery_app/core/network/utils/string.dart';
-import 'package:delivery_app/data/models/base_response_data.dart';
-import 'package:delivery_app/data/models/detail_batch_model.dart';
+import 'package:delivery_app/data/models/list_order_model_response.dart';
 import 'package:delivery_app/data/repositories/repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,33 +10,46 @@ class OrdersCubit extends BaseCubit<OrdersState> {
 
   final Repository repository;
 
-  void resetState() => emit(const OrdersState());
+  int _requestId = 0;
 
-  Future<PagingResponseData<DetailBatchModel>?> getOrders({
+  void resetState() {
+    _requestId++;
+    emit(const OrdersState());
+  }
+
+  Future<ListOrderModelResponse?> getOrders({
     required int page,
     required int perPage,
   }) async {
+    final requestId = ++_requestId;
+    emit(const OrdersState(isLoading: true));
     try {
-      emit(state.copyWith(isLoading: true));
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-      final String? token = prefs.getString(accessToken);
-      if (token == null) throw Exception("Token is missing");
+      final prefs = await SharedPreferences.getInstance();
+      if (isClosed || requestId != _requestId) return null;
+      final token = prefs.getString(accessToken);
+      if (token == null || token.isEmpty) throw Exception('Token is missing');
 
-      var response = await repository.getAvailableOrders(
+      final response = await repository.getAvailableOrders(
         token: "$bearer $token",
         page: page,
         limit: perPage,
       );
 
-      emit(state.copyWith(
-          listOrders: response,
-          isLoading: false,
-          code: response.code,
-          msg: response.message,
-          success: true));
+      if (isClosed || requestId != _requestId) return null;
+      emit(OrdersState(
+        listOrders: response.isScuccess ? response : null,
+        code: response.code,
+        msg: response.message,
+        success: response.isScuccess,
+      ));
       return response;
-    } catch (e) {
-      emit(state.copyWith(isLoading: false, msg: e.toString(), success: false));
+    } catch (error) {
+      if (isClosed || requestId != _requestId) return null;
+      emit(OrdersState(
+        msg: error.toString(),
+        code: error is ServiceException ? error.statusCode : null,
+        success: false,
+      ));
       return null;
     }
   }
@@ -141,5 +154,3 @@ class OrdersState extends BaseState {
         acceptBatchSuccess
       ];
 }
-
-typedef ListOrderModelResponse = PagingResponseData<DetailBatchModel>;

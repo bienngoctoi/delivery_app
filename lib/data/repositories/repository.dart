@@ -1,14 +1,13 @@
 import 'dart:io';
 
 import 'package:delivery_app/data/models/balance_wallet_model_response.dart';
-import 'package:delivery_app/data/models/base_response_data.dart';
 import 'package:delivery_app/data/models/common_success_model.dart';
-import 'package:delivery_app/data/models/detail_batch_model.dart';
 import 'package:delivery_app/data/models/detail_batch_model_response.dart';
 import 'package:delivery_app/data/models/driver_service_model_response.dart';
 import 'package:delivery_app/data/models/driver_transaction_model_response.dart';
 import 'package:delivery_app/data/models/generate_qr_model_response.dart';
 import 'package:delivery_app/data/models/income_driver_model.dart';
+import 'package:delivery_app/data/models/list_order_model_response.dart';
 import 'package:delivery_app/data/models/login_response_model.dart';
 import 'package:delivery_app/data/models/logout_model.dart';
 import 'package:delivery_app/data/models/profile_model.dart';
@@ -16,7 +15,6 @@ import 'package:delivery_app/data/models/resend_otp_phone_model.dart';
 import 'package:delivery_app/data/models/sign_up_response_model.dart';
 import 'package:delivery_app/data/models/upload_file_model_request.dart';
 import 'package:delivery_app/data/models/vehicle_model.dart';
-import 'package:delivery_app/features/orders/orders_cubit.dart';
 
 abstract class Repository {
   Future<LoginResponseModel> login({
@@ -98,7 +96,7 @@ abstract class Repository {
     required int perPage,
   });
 
-  Future<PagingResponseData<DetailBatchModel>> getAvailableOrders({
+  Future<ListOrderModelResponse> getAvailableOrders({
     required String token,
     required int page,
     required int limit,
@@ -207,12 +205,7 @@ abstract class Repository {
     required Map<String, dynamic> body,
   });
 
-/*************  ✨ Windsurf Command ⭐  *************/
-  /// Simulate VietQR transaction
-  ///
-  /// Simulate VietQR transaction to deposit money into wallet
-
-/*******  22bb58a7-6636-41e7-a715-6b563f5cf4d9  *******/
+  /// Simulate a VietQR wallet deposit.
   Future<CommonSuccessModel> simulateVietQrTransaction({
     required String token,
     required Map<String, dynamic> body,

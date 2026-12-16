@@ -63,16 +63,32 @@ class AppTextFormFieldState extends State<AppTextFormField> {
   void initState() {
     super.initState();
     isObscureText = widget.obscureText;
-    focusNode = widget.focusNode ?? FocusNode();
-    focusNode.addListener(handleClearVisibility);
+    _attachFocusNode();
+    enableClear = widget.controller.text.isNotEmpty;
     widget.controller.addListener(handleClearAction);
+  }
+
+  void _attachFocusNode() {
+    focusNode = widget.focusNode ?? FocusNode();
+    showClearButton = focusNode.hasFocus;
+    focusNode.addListener(handleClearVisibility);
+  }
+
+  void _detachFocusNode(AppTextFormField field) {
+    focusNode.removeListener(handleClearVisibility);
+    if (field.focusNode == null) focusNode.dispose();
   }
 
   @override
   void didUpdateWidget(covariant AppTextFormField oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      _detachFocusNode(oldWidget);
+      _attachFocusNode();
+    }
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(handleClearAction);
+      enableClear = widget.controller.text.isNotEmpty;
       widget.controller.addListener(handleClearAction);
     }
   }
@@ -80,8 +96,7 @@ class AppTextFormFieldState extends State<AppTextFormField> {
   @override
   void dispose() {
     widget.controller.removeListener(handleClearAction);
-    focusNode.removeListener(handleClearVisibility);
-    focusNode.dispose();
+    _detachFocusNode(widget);
     super.dispose();
   }
 
@@ -92,8 +107,8 @@ class AppTextFormFieldState extends State<AppTextFormField> {
   }
 
   void handleClearAction() {
-    enableClear = widget.controller.text.isNotEmpty;
-    setState(() {});
+    final hasText = widget.controller.text.isNotEmpty;
+    if (enableClear != hasText) setState(() => enableClear = hasText);
   }
 
   void handleClearVisibility() {

@@ -2,7 +2,6 @@ import 'dart:developer';
 
 import 'package:awesome_dialog/awesome_dialog.dart';
 import 'package:awesome_notifications/awesome_notifications.dart';
-import 'package:delivery_app/app/app_config.dart';
 import 'package:delivery_app/app/app_routes.dart';
 import 'package:delivery_app/core/core.dart';
 import 'package:delivery_app/core/cubit/cubit.dart';
@@ -36,9 +35,9 @@ import 'package:go_router/go_router.dart';
 class App extends StatefulWidget {
   final Env flavor;
   const App({
-    Key? key,
+    super.key,
     required this.flavor,
-  }) : super(key: key);
+  });
 
   @override
   State<App> createState() => _AppState();
@@ -56,9 +55,6 @@ class _AppState extends State<App> {
     });
     GetIt.I.get<PusherService>().initialize();
     GetIt.I.get<PusherService>().connect();
-    GetIt.I.registerSingleton<SocketService>(
-      SocketService(serverUrl: AppConfig().urlSocket),
-    );
   }
 
   @override
@@ -151,12 +147,11 @@ class _AppState extends State<App> {
     });
     return MultiBlocProvider(
       providers: [
-        BlocProvider(
-          create: (context) => GetIt.instance.get<ProfileCubit>(),
-          lazy: false,
+        BlocProvider<ProfileCubit>.value(
+          value: GetIt.I<ProfileCubit>(),
         ),
-        BlocProvider(
-          create: (context) => UpdateBatchOrderCubit(repository: GetIt.I.get()),
+        BlocProvider<UpdateBatchOrderCubit>.value(
+          value: GetIt.I<UpdateBatchOrderCubit>(),
         ),
       ],
       child: GestureDetector(

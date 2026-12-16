@@ -2,9 +2,7 @@ import 'dart:async';
 import 'dart:developer';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:awesome_notifications/awesome_notifications.dart';
-import 'package:delivery_app/app/app_routes.dart';
 import 'package:delivery_app/shared/consts/shared_soud.dart';
-import 'package:delivery_app/shared/dialog/order_socket_dialog.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
@@ -90,10 +88,6 @@ class SocketService {
           notificationLayout: NotificationLayout.BigText,
         ),
       );
-
-      if (navigatorKey.currentContext != null) {
-        showNewOrderDialog(navigatorKey.currentContext!, data);
-      }
 
       if (data is Map && data['status'] == 'waiting_driver') {
         final String? orderId = data['batch_id'];

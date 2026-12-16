@@ -1,4 +1,5 @@
 import 'package:delivery_app/data/enum/batch_status.dart';
+import 'package:delivery_app/data/helper/json_number.dart';
 import 'package:delivery_app/data/models/detail_order_model.dart';
 
 class DetailBatchModel {
@@ -43,8 +44,8 @@ class DetailBatchModel {
   final dynamic deliveryVehicleTypeCode;
   final dynamic voucherCode;
   final dynamic deliveryVehicle;
-  final dynamic pickupLat;
-  final dynamic pickupLng;
+  final String? pickupLat;
+  final String? pickupLng;
   final dynamic pickupAddress;
   final List<DetailOrderModel> orders;
 
@@ -59,18 +60,18 @@ class DetailBatchModel {
       totalOrders: json["total_orders"],
       completedOrders: json["completed_orders"],
       failedOrders: json["failed_orders"],
-      totalDistance: json["total_distance"],
+      totalDistance: numberAsText(json["total_distance"]),
       totalTime: json["total_time"],
-      estimatedFee: json["estimated_fee"],
-      actualFee: json["actual_fee"],
+      estimatedFee: numberAsText(json["estimated_fee"]),
+      actualFee: numberAsText(json["actual_fee"]),
       status: json["status"],
       createdAt: DateTime.tryParse(json["created_at"] ?? ""),
       updatedAt: DateTime.tryParse(json["updated_at"] ?? ""),
       deliveryVehicleTypeCode: json["delivery_vehicle_type_code"],
       voucherCode: json["voucher_code"],
       deliveryVehicle: json["delivery_vehicle"],
-      pickupLat: json["pickup_lat"],
-      pickupLng: json["pickup_lng"],
+      pickupLat: numberAsText(json["pickup_lat"]),
+      pickupLng: numberAsText(json["pickup_lng"]),
       pickupAddress: json["pickup_address"],
       orders: json["orders"] == null
           ? []

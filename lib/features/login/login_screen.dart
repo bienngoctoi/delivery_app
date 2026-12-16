@@ -10,10 +10,8 @@ import 'package:delivery_app/features/sign_up/verify_phone/verify_phone_screen.d
 import 'package:delivery_app/features/user_profile/profile_cubit.dart';
 import 'package:delivery_app/shared/consts/colors.dart';
 import 'package:delivery_app/shared/consts/text_theme.dart';
-import 'package:delivery_app/shared/dialog/loading_manager.dart';
 import 'package:delivery_app/shared/widgets/custom_button.dart';
 import 'package:delivery_app/shared/widgets/widgets.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
@@ -32,64 +30,57 @@ class _LoginScreenState extends State<LoginScreen> {
   final passwordController = TextEditingController();
   final cubit = GetIt.instance.get<LoginCubit>();
   final cubitProfile = GetIt.instance.get<ProfileCubit>();
-  bool authenticated = false;
+  bool _submitting = false;
 
-  void handleState(BuildContext context, LoginState state) async {
-    if (state.isLoading) {
-      showSimpleLoadingDialog(context);
-      return;
-    }
-
-    dissmissSimpleLoadingDialog(context);
-
-    if (state.code != 200 && state.code != 11) {
-      // AwesomeDialog(
-      //         context: context,
-      //         dialogType: DialogType.error,
-      //         animType: AnimType.rightSlide,
-      //         title:
-      //             state.msg ?? "Tài khoản không chính xác! Vui lòng thử lại.",
-      //         btnCancelOnPress: () {},
-      //         btnCancelText: "Thoát")
-      //     .show();
-      cubit.resetState();
-      return;
-    }
-
-    if (state.code == 11) {
-      Navigator.push(
+  Future<void> _login(String username, String password) async {
+    if (_submitting || cubit.state.isLoading) return;
+    setState(() => _submitting = true);
+    try {
+      await cubit.login(username: username, password: password);
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      final state = cubit.state;
+      if (state.code == 11) {
+        Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (context) => VerifyPhoneScreen(
-              phone: usernameController.text,
-              password: passwordController.text,
-            ),
-          ));
-    }
+          MaterialPageRoute<void>(
+            builder: (_) => VerifyPhoneScreen(phone: username, password: password),
+          ),
+        );
+        return;
+      }
+      if (!state.isSuccess) return;
 
-    if (state.code == 200) {
       await cubitProfile.getUserProfile();
-
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
       final user = cubitProfile.state.currentUser?.data;
-
-      if (['not_uploaded', 'rejected']
-          .contains(user?.cKycStatus?.toLowerCase())) {
+      if (['not_uploaded', 'rejected'].contains(user?.cKycStatus?.toLowerCase())) {
         context.go(AppRoutes.kycVerifyScreen);
       } else {
         context.go(AppRoutes.mainScreen);
       }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
     }
   }
 
-  @override
-  void initState() {
-    super.initState();
-    if (kDebugMode) {
-      usernameController.text = "0971952611";
-      // usernameController.text = "0383892964";
-      passwordController.text = "123123123";
+  Future<void> _loginWithBiometrics() async {
+    if (!await LocalAuthService.authenticate() || !mounted) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    final phoneSaved = prefs.getString(phone) ?? '';
+    final passSaved = prefs.getString(pass) ?? '';
+    if (phoneSaved.isNotEmpty && passSaved.isNotEmpty) {
+      await _login(phoneSaved, passSaved);
+      return;
     }
-    cubit.resetState();
+    AwesomeDialog(
+      context: context,
+      dialogType: DialogType.info,
+      animType: AnimType.scale,
+      title: "Bạn vui lòng đăng nhập bằng số điện thoại và mật khẩu để kích hoạt sinh trắc học",
+      btnOkOnPress: () {},
+      btnOkText: "Thoát",
+    ).show();
   }
 
   @override
@@ -101,11 +92,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer(
-        bloc: cubit,
-        listener: handleState,
-        builder: (_, LoginState state) {
-          return Scaffold(
+    return TopLayout.loading(
+      showLoading: _submitting,
+      child: Scaffold(
             backgroundColor: violet100,
             appBar: AppBar(backgroundColor: violet100),
             body: SingleChildScrollView(
@@ -189,48 +178,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                 buttonSize: Size(double.infinity, 48.h),
                                 onPressed: () async {
                               if (_formKey.currentState!.validate()) {
-                                cubit.login(
-                                  username: usernameController.text,
-                                  password: passwordController.text,
-                                );
+                                await _login(usernameController.text, passwordController.text);
                               }
                             }),
                           ),
                           SizedBox(width: 16.w),
                           GestureDetector(
-                            onTap: () async {
-                              final isAuthenticated =
-                                  await LocalAuthService.authenticate();
-                              setState(() {
-                                authenticated = isAuthenticated;
-                              });
-                              if (isAuthenticated) {
-                                final SharedPreferences prefs =
-                                    await SharedPreferences.getInstance();
-                                final String phoneSaved =
-                                    prefs.getString(phone) ?? "";
-                                final String passSaved =
-                                    prefs.getString(pass) ?? "";
-
-                                if (phoneSaved.isNotEmpty &&
-                                    passSaved.isNotEmpty) {
-                                  cubit.login(
-                                    username: phoneSaved,
-                                    password: passSaved,
-                                  );
-                                } else {
-                                  AwesomeDialog(
-                                          context: context,
-                                          dialogType: DialogType.info,
-                                          animType: AnimType.scale,
-                                          title:
-                                              "Bạn vui lòng đăng nhập bằng số điện thoại và mật khẩu để kích hoạt sinh trắc học",
-                                          btnOkOnPress: () {},
-                                          btnOkText: "Thoát")
-                                      .show();
-                                }
-                              }
-                            },
+                            onTap: _loginWithBiometrics,
                             child: Container(
                               height: 48.h,
                               padding: EdgeInsets.all(4.sp),
@@ -269,7 +223,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
             ),
-          );
-        });
+      ),
+    );
   }
 }

@@ -42,7 +42,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   String? vehicleType;
   List<VehicleModel> vehicleList = [];
 
-  void handleState(_, SignUpState state) async {
+  void handleState(BuildContext context, SignUpState state) {
     if (state is SuccessVehicleState) {
       vehicleList = state.vehicleList ?? [];
     }
@@ -50,6 +50,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       showLoadingDialog(context, null, null);
     }
     if (state is SignUpSuccessState) {
+      hideLoadingDialog(context);
       context.goNamed(VerifyPhoneRoute.route,
           extra: VerifyPhoneArguments(
               phone: phoneController.text,
@@ -57,7 +58,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
               password: passwordController.text));
     }
     if (state is SignUpErrorState) {
-      Navigator.pop(context);
+      hideLoadingDialog(context);
       AwesomeDialog(
         context: context,
         dialogType: DialogType.error,
@@ -84,6 +85,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     emailController.dispose();
     addressController.dispose();
     vehicleTypeController.dispose();
+    referCodeController.dispose();
     super.dispose();
   }
 
@@ -91,7 +93,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: source);
 
-    if (pickedFile != null) {
+    if (mounted && pickedFile != null) {
       setState(() {
         _image = File(pickedFile.path);
       });

@@ -11,7 +11,6 @@ import 'package:delivery_app/shared/mixin/load_more_mixin.dart';
 import 'package:delivery_app/shared/widgets/primary_app_bar.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
-import 'package:skeletonizer/skeletonizer.dart';
 
 import 'widget/driver_batch_order_item.dart';
 
@@ -27,26 +26,27 @@ class _DriverOrderScreenState extends State<DriverOrderScreen>
         LoadMoreMixin<DetailBatchModel, DriverOrderScreen>,
         SingleTickerProviderStateMixin {
   final DriverOrderCubit cubit = GetIt.instance.get<DriverOrderCubit>();
-  late TabController _tabController;
-  final List<String> tabStatuses = ["proces", "success", "cancel"];
-  String selectedStatus = "proces";
+  late final TabController _tabController;
+  static const tabStatuses = ['proces', 'success', 'cancel'];
+  String selectedStatus = tabStatuses.first;
+
   @override
   void initState() {
     cubit.resetState();
     super.initState();
     _tabController = TabController(length: tabStatuses.length, vsync: this);
     _tabController.addListener(() {
-      if (!_tabController.indexIsChanging) {
-        setState(() {
-          selectedStatus = tabStatuses[_tabController.index];
-        });
-        _getData();
-      }
+      final status = tabStatuses[_tabController.index];
+      if (status == selectedStatus) return;
+      selectedStatus = status;
+      resetPagination();
     });
   }
 
-  void _getData() {
-    refreshCurrentData();
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
   }
 
   @override
@@ -57,19 +57,14 @@ class _DriverOrderScreenState extends State<DriverOrderScreen>
           listener: (context, state) {
             if ((state is UpdateBatchState || state is UpdateOrderState) &&
                 state.isSuccess) {
-              _getData();
+              refreshCurrentData();
             }
           },
         ),
         BlocListener<DriverOrderCubit, DriverOrderState>(
           bloc: cubit,
           listener: (context, state) {
-            // if (state.isLoading) {
-            //   showSimpleLoadingDialog(context);
-            // } else {
-            //   dissmissSimpleLoadingDialog();
-            // }
-            if (state.code == 401 || state.code == 500) {
+            if (!state.isLoading && state.code == 401) {
               showSessionExpiredDialog(context);
             }
           },
@@ -138,13 +133,13 @@ class _DriverOrderScreenState extends State<DriverOrderScreen>
 
   @override
   Future<PagingResponseData<DetailBatchModel>?> fetchData(
-    currentPage,
-    perPage,
-    totalPage,
-  ) async {
-    cubit.getDriverOrder(
-        page: currentPage, perPage: perPage, status: selectedStatus);
-    final result = await cubit.stream.firstWhere((e) => !e.isLoading);
-    return result.model;
+    int page,
+    int perPage,
+  ) {
+    return cubit.getDriverOrder(
+      page: page,
+      perPage: perPage,
+      status: selectedStatus,
+    );
   }
 }

@@ -1,5 +1,6 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:delivery_app/data/enum/order_status.dart';
+import 'package:delivery_app/data/helper/json_number.dart';
 import 'package:delivery_app/data/models/user_order_model.dart';
 import 'package:equatable/equatable.dart';
 
@@ -90,13 +91,13 @@ class DetailOrderModel extends Equatable {
         pickupName: json['pickup_name'],
         pickupPhone: json['pickup_phone'],
         pickupAddress: json['pickup_address'],
-        pickupLat: json['pickup_lat'],
-        pickupLng: json['pickup_lng'],
+        pickupLat: numberAsText(json['pickup_lat']),
+        pickupLng: numberAsText(json['pickup_lng']),
         dropoffName: json['dropoff_name'],
         dropoffPhone: json['dropoff_phone'],
         dropoffAddress: json['dropoff_address'],
-        dropoffLat: json['dropoff_lat'],
-        dropoffLng: json['dropoff_lng'],
+        dropoffLat: numberAsText(json['dropoff_lat']),
+        dropoffLng: numberAsText(json['dropoff_lng']),
         itemType: json['item_type'],
         itemDescription: json['item_description'],
         status: json['status'],
@@ -111,7 +112,7 @@ class DetailOrderModel extends Equatable {
         createdAt: json['created_at'],
         updatedAt: json['updated_at'],
         orderCode: json['order_code'],
-        durationMinutes: json['duration_minutes'],
+        durationMinutes: numberAsText(json['duration_minutes']),
         deliveryVehicleTypeCode: json['delivery_vehicle_type_code'],
         batchId: json['batch_id'],
         weightRange: json['weight_range'],
@@ -142,6 +143,7 @@ class DetailOrderModel extends Equatable {
         itemType,
         itemDescription,
         status,
+        orderStatus,
         distanceKm,
         estimatedFee,
         actualFee,
@@ -240,7 +242,7 @@ class DetailOrderModel extends Equatable {
       height: height ?? this.height,
       weight: weight ?? this.weight,
       userOrderModel: userOrderModel ?? this.userOrderModel,
-      orderStatus: orderStatus,
+      orderStatus: orderStatus ?? (status == null ? this.orderStatus : null),
     );
   }
 }

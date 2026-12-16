@@ -3,12 +3,14 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 class SvgWidget extends SvgPicture {
   SvgWidget.asset(
-    String assetName, {
+    super.assetName, {
     super.key,
-    super.color,
+    Color? color,
     super.fit = BoxFit.contain,
     super.width,
     super.height,
     super.theme,
-  }) : super.asset(assetName);
+  }) : super.asset(
+          colorFilter: color == null ? null : ColorFilter.mode(color, BlendMode.srcIn),
+        );
 }

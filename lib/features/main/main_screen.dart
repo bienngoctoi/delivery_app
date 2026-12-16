@@ -32,13 +32,10 @@ class _MainScreenState extends State<MainScreen> {
   int _selectedIndex = 2;
 
   void _onItemTapped(int index) {
+    if (!mounted || !pageController.hasClients) return;
     setState(() {
       _selectedIndex = index;
-      pageController.jumpToPage(
-        index,
-        // duration: const Duration(milliseconds: 300),
-        // curve: Curves.easeInOut,
-      );
+      pageController.jumpToPage(index);
     });
   }
 
@@ -47,6 +44,12 @@ class _MainScreenState extends State<MainScreen> {
     super.initState();
     mainCubit.resetState();
     _setupSocket();
+  }
+
+  @override
+  void dispose() {
+    pageController.dispose();
+    super.dispose();
   }
 
   void _setupSocket() {
@@ -76,6 +79,7 @@ class _MainScreenState extends State<MainScreen> {
         if (state.isLogout) showLoadingDialog(context, null, null);
         if (state.logoutSuccess == true && state.code == 200) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!context.mounted) return;
             context.go(AppRoutes.loginScreen);
           });
         }
@@ -100,13 +104,7 @@ class _MainScreenState extends State<MainScreen> {
             physics: const NeverScrollableScrollPhysics(),
             children: [
               OrdersScreen(
-                pageController: pageController,
-                onChangeTab: (index) {
-                  setState(() {
-                    _selectedIndex = index;
-                    pageController.jumpToPage(index);
-                  });
-                },
+                onChangeTab: _onItemTapped,
               ),
               const DriverWalletScreen(),
               const HomeScreen(),

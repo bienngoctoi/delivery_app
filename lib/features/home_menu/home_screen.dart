@@ -43,140 +43,50 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void initState() {
+    super.initState();
     cubitProfile.getUserProfile();
-    _hasFetchedProfile = false;
     homeCubit.resetState();
     _getLocationPermissionAndFetchLocation();
-    // _getCurrentLocation();
-    super.initState();
   }
 
   Future<void> _getLocationPermissionAndFetchLocation() async {
-    setState(() {});
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!mounted) return;
+      if (!serviceEnabled) return _showLocationServiceDialog();
 
-    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      setState(() {});
-      return _showLocationServiceDialog();
-    }
-
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
+      var permission = await Geolocator.checkPermission();
+      if (!mounted) return;
       if (permission == LocationPermission.denied) {
-        setState(() {});
+        permission = await Geolocator.requestPermission();
+        if (!mounted) return;
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
         return _showPermissionDeniedDialog();
       }
-    }
 
-    if (permission == LocationPermission.deniedForever) {
-      setState(() {});
-      return _showPermissionDeniedDialog();
-    }
-
-    try {
       final position = await Geolocator.getCurrentPosition(
-        // ignore: deprecated_member_use
-        desiredAccuracy: LocationAccuracy.high,
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
       );
-
+      if (!mounted) return;
+      final location = LatLng(position.latitude, position.longitude);
       setState(() {
-        _currentPosition = LatLng(position.latitude, position.longitude);
-        _markers.clear();
+        _currentPosition = location;
         _markers.add(
           Marker(
             markerId: const MarkerId('current_location'),
-            position: _currentPosition!,
+            position: location,
             icon:
                 BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
             infoWindow: const InfoWindow(title: 'Vị trí của tôi'),
           ),
         );
       });
-
-      // try {
-      //   final placemarks = await placemarkFromCoordinates(
-      //     position.latitude,
-      //     position.longitude,
-      //   );
-      //   final place = placemarks.first;
-      //   final address =
-      //       "${place.street ?? ''}, ${place.subAdministrativeArea ?? ''}, ${place.administrativeArea ?? ''}, ${place.country ?? ''}";
-
-      //   // Set operation radius only after location is obtained
-      //   await cubitProfile.setOperationRadius(
-      //     latitude: position.latitude,
-      //     longitude: position.longitude,
-      //     address: address,
-      //   );
-      // } catch (e) {
-      //   debugPrint("Lỗi khi lấy địa chỉ từ vị trí: $e");
-      // }
     } catch (e) {
       debugPrint("Lỗi khi lấy vị trí: $e");
-    } finally {
-      setState(() {});
     }
   }
-
-  // Future<void> _getCurrentLocation() async {
-  //   bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-  //   if (!serviceEnabled) {
-  //     await Geolocator.openLocationSettings();
-  //     return;
-  //   }
-
-  //   LocationPermission permission = await Geolocator.checkPermission();
-  //   if (permission == LocationPermission.denied) {
-  //     permission = await Geolocator.requestPermission();
-  //     if (permission == LocationPermission.denied) {
-  //       return;
-  //     }
-  //   }
-
-  //   if (permission == LocationPermission.deniedForever) {
-  //     return;
-  //   }
-
-  //  final position = await Geolocator.getCurrentPosition(
-  //     // ignore: deprecated_member_use
-  //     desiredAccuracy: LocationAccuracy.high,
-  //   );
-
-  //   setState(() {
-  //     _currentPosition = LatLng(position.latitude, position.longitude);
-  //     _markers.clear();
-  //     _markers.add(
-  //       Marker(
-  //         markerId: const MarkerId('current_location'),
-  //         position: _currentPosition!,
-  //         icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
-  //         infoWindow: const InfoWindow(title: 'Vị trí của tôi'),
-  //       ),
-  //     );
-  //   });
-
-  //   setState(() {
-  //     _currentPosition = LatLng(position.latitude, position.longitude);
-
-  //     // Cập nhật marker vị trí hiện tại
-  //     _markers.clear();
-  //     _markers.add(
-  //       Marker(
-  //         markerId: const MarkerId('current_location'),
-  //         position: _currentPosition!,
-  //         icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
-  //         infoWindow: const InfoWindow(title: 'Vị trí của tôi'),
-  //       ),
-  //     );
-  //   });
-
-  //   if (_mapController != null) {
-  //     _mapController!.animateCamera(
-  //       CameraUpdate.newLatLng(_currentPosition!),
-  //     );
-  //   }
-  // }
 
   void _showPermissionDeniedDialog() {
     AwesomeDialog(
@@ -203,6 +113,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _sidebarController.dispose();
     super.dispose();
   }
 
@@ -365,7 +276,6 @@ class _HomeScreenState extends State<HomeScreen> {
                               target: _currentPosition!,
                               zoom: 16,
                             ),
-                            onMapCreated: (controller) {},
                             mapType: MapType.normal,
                             trafficEnabled: true,
                             tiltGesturesEnabled: true,
@@ -378,11 +288,6 @@ class _HomeScreenState extends State<HomeScreen> {
                             markers: _markers,
                             myLocationEnabled: true,
                             myLocationButtonEnabled: true,
-                            onCameraMove: (position) {
-                              setState(() {
-                                _currentPosition = position.target;
-                              });
-                            },
                           ),
                   ),
                 );
@@ -465,8 +370,8 @@ class _HomeScreenState extends State<HomeScreen> {
               onTap: () async {
                 Navigator.of(context).pop();
                 await Future.delayed(const Duration(milliseconds: 100));
+                if (!context.mounted) return;
                 AwesomeDialog(
-                        // ignore: use_build_context_synchronously
                         context: context,
                         dialogType: DialogType.question,
                         animType: AnimType.scale,

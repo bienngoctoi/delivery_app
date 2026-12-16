@@ -13,7 +13,8 @@ class LoginCubit extends BaseCubit<LoginState> {
     required String username,
     required String password,
   }) async {
-    emit(state.copyWith(isLoading: true));
+    if (state.isLoading) return;
+    emit(const LoginState(isLoading: true));
 
     try {
       final response = await repository.login(body: {
@@ -21,7 +22,7 @@ class LoginCubit extends BaseCubit<LoginState> {
         "password": password,
       });
 
-      if (response.code == 200 && response.data?.token != null) {
+      if (response.code == 200 && response.data?.token.isNotEmpty == true) {
         final SharedPreferences prefs = await SharedPreferences.getInstance();
         await prefs.setString(accessToken, response.data!.token);
         await prefs.setInt("$userId", response.data?.driver.pkId ?? 0);
@@ -39,7 +40,7 @@ class LoginCubit extends BaseCubit<LoginState> {
         emit(state.copyWith(
           isLoading: false,
           msg: response.msg,
-          code: response.code,
+          code: response.code == 200 ? null : response.code,
           isSuccess: false,
         ));
       }
@@ -62,6 +63,10 @@ class LoginState extends BaseState {
   }) : super(isLoading: isLoading, msg: msg, code: code);
 
   final bool isSuccess;
+
+  @override
+  bool get hasError => !isLoading && !isSuccess && code != 11 && msg != null;
+
   @override
   LoginState copyWith(
       {bool? isLoading,

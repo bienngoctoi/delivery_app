@@ -3,15 +3,15 @@ import 'dart:async';
 import 'package:delivery_app/core/core.dart';
 import 'package:delivery_app/core/network/utils/string.dart';
 import 'package:delivery_app/data/enum/order_status.dart';
+import 'package:delivery_app/data/helper/coordinates.dart';
 import 'package:delivery_app/data/helper/position_extension.dart';
 import 'package:delivery_app/data/models/detail_order_model.dart';
-// import 'package:delivery_app/shared/dialog/loading_manager.dart';
 import 'package:delivery_app/shared/widgets/svg_widget.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:vietmap_flutter_navigation/models/direction_route.dart';
 import 'package:vietmap_flutter_navigation/vietmap_flutter_navigation.dart';
 
-class OrderMapNavigationScreen extends StatefulWidget {
+class OrderMapNavigationScreen extends StatelessWidget {
   const OrderMapNavigationScreen({
     super.key,
     required this.order,
@@ -20,27 +20,51 @@ class OrderMapNavigationScreen extends StatefulWidget {
   final DetailOrderModel order;
 
   @override
-  State<OrderMapNavigationScreen> createState() =>
-      _OrderMapNavigationScreenState();
+  Widget build(BuildContext context) {
+    final pickup = parseCoordinates(order.pickupLat, order.pickupLng);
+    final dropoff = parseCoordinates(order.dropoffLat, order.dropoffLng);
+    if (pickup == null || dropoff == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Đường đi')),
+        body: const Center(child: Text('Tọa độ đơn hàng không hợp lệ.')),
+      );
+    }
+    return _OrderNavigation(
+      key: ValueKey((order.id, pickup, dropoff)),
+      order: order,
+      start: LatLng(pickup.latitude, pickup.longitude),
+      end: LatLng(dropoff.latitude, dropoff.longitude),
+    );
+  }
 }
 
-class _OrderMapNavigationScreenState extends State<OrderMapNavigationScreen> {
+class _OrderNavigation extends StatefulWidget {
+  const _OrderNavigation({
+    super.key,
+    required this.order,
+    required this.start,
+    required this.end,
+  });
+
+  final DetailOrderModel order;
+  final LatLng start;
+  final LatLng end;
+
+  @override
+  State<_OrderNavigation> createState() => _OrderNavigationState();
+}
+
+class _OrderNavigationState extends State<_OrderNavigation> {
   MapNavigationViewController? _controller;
   final int _markerSize = 80;
   final double _cameraZoom = 18;
-  late final StreamSubscription _subscription;
-  late final _start = LatLng(
-        // 21.064782370719705, 105.8316116511309
-        double.parse(widget.order.pickupLat!),
-        double.parse(widget.order.pickupLng!),
-      ),
-      _end = LatLng(
-        // 21.00760949880936, 105.79317727116454
-        double.parse(widget.order.dropoffLat!),
-        double.parse(widget.order.dropoffLng!),
-      );
+  late final StreamSubscription<Position> _subscription;
+  LatLng get _start => widget.start;
+  LatLng get _end => widget.end;
   final _routeProgress = ValueNotifier<RouteProgressEvent?>(null);
-  String? endAddress;
+  String? get endAddress => _order.orderStatus == OrderStatus.headingToPickup
+      ? _order.pickupAddress
+      : _order.dropoffAddress;
 
   late final List<NavigationMarker> _markers = [
     NavigationMarker(
@@ -62,33 +86,19 @@ class _OrderMapNavigationScreenState extends State<OrderMapNavigationScreen> {
   DirectionRoute? _route;
 
   set moveStatus(MoveStatus value) {
-    if (mounted && _moveStatus != value) {
-      setState(() {
-        _moveStatus = value;
-        if (_moveStatus == MoveStatus.stopped) {
-          // _buildRoute();
-          return;
-        }
-        if (_moveStatus == MoveStatus.arrived) {
-          _showArrivedBottomSheet();
-        }
-      });
-    }
+    if (!mounted || _moveStatus == value) return;
+    setState(() => _moveStatus = value);
+    if (value == MoveStatus.arrived) _showArrivedBottomSheet();
   }
 
   @override
   void initState() {
     super.initState();
-    _subscription = Geolocator.getPositionStream().listen(_positionListener);
-    Geolocator.getCurrentPosition().then(_positionListener);
-    WidgetsBinding.instance.addPostFrameCallback(
-      (timeStamp) {
-        // showSimpleLoadingDialog(context);
-      },
+    _subscription = Geolocator.getPositionStream().listen(
+      _positionListener,
+      onError: _onLocationError,
     );
-    endAddress = widget.order.orderStatus == OrderStatus.headingToPickup
-        ? widget.order.pickupAddress
-        : widget.order.dropoffAddress;
+    _moveCameraToLocation();
   }
 
   @override
@@ -96,6 +106,8 @@ class _OrderMapNavigationScreenState extends State<OrderMapNavigationScreen> {
     _subscription.cancel();
     _controller?.finishNavigation();
     _controller?.onDispose();
+    _controller = null;
+    _routeProgress.dispose();
     super.dispose();
   }
 
@@ -125,11 +137,11 @@ class _OrderMapNavigationScreenState extends State<OrderMapNavigationScreen> {
         children: [
           NavigationView(
             mapOptions: MapOptions(
-              apiKey: VIETMAP_API_KEY,
+              apiKey: vietmapApiKey,
               initialLatitude: _end.latitude,
               initialLongitude: _end.longitude,
               mapStyle:
-                  "https://maps.vietmap.vn/api/maps/light/styles.json?apikey=$VIETMAP_API_KEY",
+                  "https://maps.vietmap.vn/api/maps/light/styles.json?apikey=$vietmapApiKey",
               simulateRoute: true,
               bannerInstructionsEnabled: true,
               voiceInstructionsEnabled: true,
@@ -139,11 +151,8 @@ class _OrderMapNavigationScreenState extends State<OrderMapNavigationScreen> {
             onMapReady: _onMapReady,
             onMapCreated: _onMapCreated,
             onRouteProgressChange: _onRouteProgressChanged,
-            onRouteBuildFailed: (_) {
-              // dissmissSimpleLoadingDialog(context);
-            },
             onRouteBuilt: (r) {
-              // dissmissSimpleLoadingDialog(context);
+              if (!mounted) return;
               setState(() {
                 _route = r;
               });
@@ -177,26 +186,43 @@ class _OrderMapNavigationScreenState extends State<OrderMapNavigationScreen> {
     );
   }
 
+  void _onLocationError(Object error) {
+    debugPrint('Lỗi khi lấy vị trí: $error');
+  }
+
+  Future<LatLng?> _getCurrentLatLng() async {
+    try {
+      return (await Geolocator.getCurrentPosition()).toLatLng();
+    } catch (error) {
+      _onLocationError(error);
+      return null;
+    }
+  }
+
   void _moveCameraToLocation([Position? p]) async {
     if (_moveStatus == MoveStatus.moving) return _controller?.recenter();
-    final currentPosition = p ?? await Geolocator.getCurrentPosition();
+    final currentPosition = p?.toLatLng() ?? await _getCurrentLatLng();
+    if (!mounted ||
+        currentPosition == null ||
+        _moveStatus == MoveStatus.moving) {
+      return;
+    }
     _controller?.animateCamera(
-      latLng: currentPosition.toLatLng(),
+      latLng: currentPosition,
       zoom: _cameraZoom,
       tilt: 45,
     );
-    // await _positionListener(currentPosition);
   }
 
   Future _buildRoute({bool autoStart = false}) async {
-    // showSimpleLoadingDialog(context);
     var start = _start;
     var end = _end;
-    if (_order.orderStatus == OrderStatus.delivering) {
-      start = await _getCurrentLatLng();
-    } else if (_order.orderStatus == OrderStatus.headingToPickup) {
-      start = await _getCurrentLatLng();
-      end = _start;
+    final isPickup = _order.orderStatus == OrderStatus.headingToPickup;
+    if (_order.orderStatus == OrderStatus.delivering || isPickup) {
+      final location = await _getCurrentLatLng();
+      if (!mounted || location == null) return;
+      start = location;
+      if (isPickup) end = _start;
     }
     if (autoStart) {
       return _controller?.buildAndStartNavigation(
@@ -210,11 +236,11 @@ class _OrderMapNavigationScreenState extends State<OrderMapNavigationScreen> {
     );
   }
 
-  Future<LatLng> _getCurrentLatLng() async =>
-      (await Geolocator.getCurrentPosition()).toLatLng();
-
-  _onMarkerClicked(int? markerIndex) {
-    if (markerIndex != null) {
+  void _onMarkerClicked(int? markerIndex) {
+    if (mounted &&
+        markerIndex != null &&
+        markerIndex >= 0 &&
+        markerIndex < _markers.length) {
       _controller?.animateCamera(
         latLng: _markers[markerIndex].latLng,
         zoom: _cameraZoom,
@@ -222,29 +248,32 @@ class _OrderMapNavigationScreenState extends State<OrderMapNavigationScreen> {
     }
   }
 
-  _onRouteProgressChanged(event) {
-    _routeProgress.value = event;
+  void _onRouteProgressChanged(RouteProgressEvent event) {
+    if (mounted) _routeProgress.value = event;
   }
 
   void _onMapReady() {
     _controller?.addImageMarkers(_markers);
   }
 
-  void _onMapCreated(MapNavigationViewController controller) async {
+  void _onMapCreated(MapNavigationViewController controller) {
+    if (!mounted) {
+      controller.onDispose();
+      return;
+    }
     _controller = controller;
   }
 
   void _onMapRendered() {
-    // dissmissSimpleLoadingDialog(context);
-    _buildRoute();
+    if (mounted) _buildRoute();
   }
 
-  Future _positionListener(Position event) async {
-    if (_moveStatus == MoveStatus.moving) return;
+  void _positionListener(Position event) {
+    if (!mounted || _moveStatus == MoveStatus.moving) return;
     _moveCameraToLocation(event);
   }
 
-  _buildBottomBar() {
+  Widget _buildBottomBar() {
     return Container(
         width: double.infinity,
         color: Colors.white,
@@ -435,10 +464,10 @@ class _OrderMapNavigationScreenState extends State<OrderMapNavigationScreen> {
     );
   }
 
-  _showArrivedBottomSheet() {
+  Future<void> _showArrivedBottomSheet() {
     _controller?.clearRoute();
     _moveCameraToLocation();
-    return showModalBottomSheet(
+    return showModalBottomSheet<void>(
       context: context,
       builder: (context) {
         return const SizedBox(

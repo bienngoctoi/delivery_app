@@ -32,16 +32,22 @@ class _UploadKycScreenState extends State<UploadKycScreen> {
   File? portraitFile;
 
   @override
-  initState() {
+  void initState() {
     super.initState();
     cubit.resetState();
+  }
+
+  @override
+  void dispose() {
+    scrollController.dispose();
+    super.dispose();
   }
 
   Future<void> _pickImage(ImageSource source, KycImageType type) async {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: source);
 
-    if (pickedFile != null) {
+    if (mounted && pickedFile != null) {
       setState(() {
         final file = File(pickedFile.path);
         switch (type) {
@@ -241,42 +247,6 @@ class _UploadKycScreenState extends State<UploadKycScreen> {
         ),
         SizedBox(height: 16.h),
       ],
-    );
-  }
-
-  void _showImagePickerOptions(KycImageType type) {
-    showModalBottomSheet(
-      context: context,
-      builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: EdgeInsets.all(8.sp),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  leading: const Icon(CupertinoIcons.camera_fill, size: 30),
-                  title: Text('Chụp ảnh',
-                      style: SharedTextTheme.bold16.copyWith(color: black)),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _pickImage(ImageSource.camera, type);
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(CupertinoIcons.photo_fill, size: 30),
-                  title: Text('Chọn ảnh từ thư viện',
-                      style: SharedTextTheme.bold16.copyWith(color: black)),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _pickImage(ImageSource.gallery, type);
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }

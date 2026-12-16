@@ -1,7 +1,7 @@
 import 'package:delivery_app/data/models/base_response_data.dart';
 import 'package:equatable/equatable.dart';
 
-class CommonSuccessModel extends BaseResponseData with EquatableMixin {
+class CommonSuccessModel extends BaseResponseData with Equatable {
   CommonSuccessModel({super.message, super.code}) : super(data: null);
 
   factory CommonSuccessModel.fromJson(Map<String, dynamic> json) {

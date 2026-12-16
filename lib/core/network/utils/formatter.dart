@@ -12,22 +12,22 @@ class UpperCaseTextFormatter extends TextInputFormatter {
 }
 
 class NumberInputFormatter extends TextInputFormatter {
+  @override
   TextEditingValue formatEditUpdate(
       TextEditingValue oldValue, TextEditingValue newValue) {
-    if (newValue.selection.baseOffset == 0) {
-      print(true);
+    if (newValue.text.isEmpty || !newValue.composing.isCollapsed) {
       return newValue;
     }
-
-    double value = double.parse(newValue.text.replaceAll('.', ''));
-
-    final formatter = NumberFormat.decimalPattern('vi_VI');
-
-    String newText = formatter.format(value);
-
+    final digits = newValue.text.replaceAll('.', '');
+    if (!RegExp(r'^[0-9]+$').hasMatch(digits)) return oldValue;
+    final value = int.tryParse(digits);
+    if (value == null) return oldValue;
+    final formatted = NumberFormat.decimalPattern('vi_VN').format(value);
     return newValue.copyWith(
-        text: newText,
-        selection: new TextSelection.collapsed(offset: newText.length));
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+      composing: TextRange.empty,
+    );
   }
 }
 

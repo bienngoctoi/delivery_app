@@ -3,19 +3,9 @@ import 'package:delivery_app/core/cubit/cubit.dart';
 class SplashCubit extends BaseCubit<SplashState> {
   SplashCubit() : super(const SplashState());
 
-  void onInit() async {
-    try {
-      await Future.delayed(const Duration(seconds: 1));
-
-      emit(state.copyWith(
-        code: 200,
-      ));
-    } catch (e) {
-      emit(state.copyWith(
-        isLoading: false,
-        msg: e.toString(),
-      ));
-    }
+  Future<void> onInit() async {
+    await Future<void>.delayed(const Duration(seconds: 1));
+    if (!isClosed) emit(state.copyWith(code: 200));
   }
 }
 
@@ -32,5 +22,6 @@ class SplashState extends BaseState {
     );
   }
 
+  @override
   List<Object?> get props => [isLoading, msg, code];
 }

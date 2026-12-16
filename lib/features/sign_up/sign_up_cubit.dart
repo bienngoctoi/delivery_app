@@ -4,7 +4,6 @@ import 'package:delivery_app/core/cubit/cubit.dart';
 import 'package:delivery_app/data/models/upload_file_model_request.dart';
 import 'package:delivery_app/data/models/vehicle_model.dart';
 import 'package:delivery_app/data/repositories/repository.dart';
-import 'package:path/path.dart' as p;
 
 class SignUpCubit extends BaseCubit<SignUpState> {
   SignUpCubit(this.repository) : super(const SignUpState());
@@ -33,11 +32,22 @@ class SignUpCubit extends BaseCubit<SignUpState> {
   }
 
   Future<void> upLoadImage() async {
-    var fileName = p.basenameWithoutExtension(image!.path);
+    final file = image;
+    if (file == null) {
+      emit(state.copyWith(
+        uploadImage: false,
+        uploadImageSuccess: false,
+        msg: 'Vui lòng chọn ảnh trước khi tải lên',
+      ));
+      return;
+    }
+    final name = file.uri.pathSegments.last;
+    final dot = name.lastIndexOf('.');
+    final fileName = dot > 0 ? name.substring(0, dot) : name;
     try {
       emit(state.copyWith(uploadImage: true));
       final response = await repository.uploadFile(
-          file: image!, directory: 'AvatarDriver', customName: fileName);
+          file: file, directory: 'AvatarDriver', customName: fileName);
       emit(state.copyWith(
           uploadImage: false,
           uploadImageSuccess: true,
@@ -119,18 +129,17 @@ class SignUpCubit extends BaseCubit<SignUpState> {
 
 class SignUpState extends BaseState {
   const SignUpState(
-      {bool isLoading = false,
-      String? msg,
-      int? code,
-      bool? success,
+      {super.isLoading,
+      super.msg,
+      super.code,
+      super.success,
       this.sendingMailOtp = false,
       this.sendMailOtpSuccess,
       this.uploadImage = false,
       this.uploadImageSuccess,
       this.uploadModel,
       this.vehicleLoading = false,
-      this.vehicleList})
-      : super(isLoading: isLoading, msg: msg, code: code, success: success);
+      this.vehicleList});
 
   final bool sendingMailOtp;
   final bool? sendMailOtpSuccess;

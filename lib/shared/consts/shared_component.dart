@@ -128,12 +128,12 @@ class SharedComponents {
           decoration: BoxDecoration(
               color: SharedColors.appColorBlue,
               borderRadius: BorderRadius.circular(8)),
+          padding: EdgeInsets.all(8.h),
           child: Text(
             label,
             style: const TextStyle(color: Colors.white),
             textAlign: TextAlign.center,
           ),
-          padding: EdgeInsets.all(8.h),
         ),
       );
 

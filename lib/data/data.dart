@@ -1,5 +1,3 @@
-library data;
-
 export 'repositories/repositories.dart';
 
 class Pagination {

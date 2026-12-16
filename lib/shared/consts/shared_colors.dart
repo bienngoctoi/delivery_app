@@ -77,21 +77,6 @@ class SharedColors {
   static const colorStatusDE = Color(0xff17A948);
   static const colorStatusPND = Color(0xff4C7891);
 
-  static const STATUS_NEW_ORDER = Color(0xffED7D2D);
-  static const STATUS_PACKED_ORDER = Color(0xff801492);
-  static const STATUS_LOADED_ORDER = Color(0xff17A948);
-  static const STATUS_LOADING_ORDER = Color(0xffF8AD24);
-  static const STATUS_DELIVERING_ORDER = Color(0xff919140);
-  static const STATUS_PENDING_ORDER = Color(0xff4C7891);
-  static const STATUS_WAREHOUSE_STORAGE_ORDER = Color(0xff4C7891);
-  static const STATUS_WAREHOUSE_RECEIVING_ORDER = Color(0xff4C7891);
-  static const STATUS_DELIVERED_ORDER = Color(0xffF9C83A);
-  static const STATUS_PAY_ORDER = Color(0xffE05858);
-  static const STATUS_PAID_ORDER = Color(0xff9DE3B5);
-  static const STATUS_NEW_REQUEST = Color(0xffEB7C30);
-  static const STATUS_APPROVED_REQUEST = Color(0xff17A948);
-  static const STATUS_UPDATED_REQUEST = Color(0xffE05858);
-  static const STATUS_EXECUTED_REQUEST = Color(0xff4C7891);
   static const colorStatusTFD = Color(0xff1C2FA9);
 
   static const bgGreen = Color(0xff9DE3B5);
