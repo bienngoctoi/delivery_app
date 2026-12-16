@@ -3,11 +3,37 @@ import 'package:delivery_app/core/environment.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  for (final environment in Env.values) {
-    test('uses the available IP socket endpoint for ${environment.name}', () {
+  const socketUrls = <Env, String>{
+    Env.development: 'http://103.216.119.162:3033',
+    Env.qc: 'http://103.216.119.162:3034',
+    Env.staging: 'http://103.216.119.162:3035',
+    Env.production: 'http://103.216.119.162:3036',
+  };
+
+  for (final entry in socketUrls.entries) {
+    test('uses the socket endpoint for ${entry.key.name}', () {
       expect(
-        AppConfig.socketUrl(environment, overrideUrl: ''),
-        'http://103.216.119.162:3033',
+        AppConfig.socketUrl(entry.key, overrideUrl: ''),
+        entry.value,
+      );
+    });
+
+    test(
+        'uses the environment endpoint for a blank override: ${entry.key.name}',
+        () {
+      expect(
+        AppConfig.socketUrl(entry.key, overrideUrl: '  '),
+        entry.value,
+      );
+    });
+
+    test('an explicit override takes priority for ${entry.key.name}', () {
+      expect(
+        AppConfig.socketUrl(
+          entry.key,
+          overrideUrl: ' https://socket.example.com/custom ',
+        ),
+        'https://socket.example.com/custom',
       );
     });
   }

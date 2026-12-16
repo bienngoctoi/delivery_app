@@ -24,15 +24,30 @@ flutter build appbundle --flavor production -t lib/main_production.dart
 
 ## Socket endpoint
 
-Every flavor currently uses the available endpoint `http://103.216.119.162:3033`. No TLS endpoint has been provided, so traffic to this server is still unencrypted. Client configuration cannot add TLS support to a server.
+Each entry point passes its environment through `bootstrap` to DI. `AppConfig.socketUrl(environment)` selects the endpoint used by the shared `SocketService`:
 
-To supply an environment-specific endpoint at build or launch time:
+| Flavor | Entry point | Socket URL |
+| --- | --- | --- |
+| development | `lib/main_development.dart` | `http://103.216.119.162:3033` |
+| qc | `lib/main_qc.dart` | `http://103.216.119.162:3034` |
+| staging | `lib/main_staging.dart` | `http://103.216.119.162:3035` |
+| production | `lib/main_production.dart` | `http://103.216.119.162:3036` |
+
+Use the matching flavor and entry point when running or building. For example, QC automatically connects to port 3034 without extra configuration:
 
 ```sh
-flutter run --flavor development -t lib/main_development.dart --dart-define=SOCKET_URL=http://103.216.119.162:3033
+flutter run --flavor qc -t lib/main_qc.dart
 ```
 
-Use the same SOCKET_URL argument with flutter build when an actual replacement server becomes available. The URL must use http, https, ws or wss, include a host, and contain no embedded credentials. Tokens are read from session storage rather than URL arguments.
+Development keeps the existing port 3033. The other three ports are the supplied environment endpoints. All four currently use HTTP.
+
+To temporarily override the selected endpoint for a build or launch:
+
+```sh
+flutter run --flavor qc -t lib/main_qc.dart --dart-define=SOCKET_URL=http://103.216.119.162:3034
+```
+
+The optional `SOCKET_URL` takes priority over the selected environment's default; omitting it or passing a blank value uses the environment mapping above. The same argument works with `flutter build`. The URL must use http, https, ws or wss, include a host, and contain no embedded credentials. Tokens are read from session storage rather than URL arguments.
 
 Android cleartext permission and the iOS ATS exception are restricted to the existing host 103.216.119.162; HTTPS hosts retain the platform trust requirements. If an override uses another cleartext host, add an equivalent host-specific platform exception. Do not disable certificate validation or allow cleartext globally.
 

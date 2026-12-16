@@ -1,8 +1,8 @@
 import '../core/environment.dart';
 
 class AppConfig {
-  /// The currently available socket endpoint is shared by every environment.
-  /// Supply SOCKET_URL at build time when an environment gets its own endpoint.
+  /// Selects the socket endpoint for the entry point's environment.
+  /// SOCKET_URL optionally overrides it for the current build.
   static String socketUrl(
     Env environment, {
     String overrideUrl = const String.fromEnvironment('SOCKET_URL'),
@@ -10,10 +10,13 @@ class AppConfig {
     final String fallback;
     switch (environment) {
       case Env.development:
-      case Env.qc:
-      case Env.staging:
-      case Env.production:
         fallback = 'http://103.216.119.162:3033';
+      case Env.qc:
+        fallback = 'http://103.216.119.162:3034';
+      case Env.staging:
+        fallback = 'http://103.216.119.162:3035';
+      case Env.production:
+        fallback = 'http://103.216.119.162:3036';
     }
 
     final url = overrideUrl.trim().isEmpty ? fallback : overrideUrl.trim();
